@@ -53,3 +53,6 @@ export function bundleCartLines(combo: ComboDto, products: ProductLike[], copies
   for (let i = 0; i < n; i += 1) lines.push(...createPredefinedComboLines(combo, products, `${seed}-${i}`));
   return lines;
 }
+
+/** Fixed combos open a root-level detail page, never the /combos ComboBuilder. */
+export const FIXED_COMBO_ROUTE = "/combo/$comboSlug" as const;

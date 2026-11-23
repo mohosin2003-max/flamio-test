@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fixedRecipeGroups, isFixedRecipe } from "./combos.ts";
-import { bundleCartLines, findFixedComboBySlug, fixedComboView, offerCombos, popularCombos } from "./combos-customer.ts";
+import { FIXED_COMBO_ROUTE, bundleCartLines, findFixedComboBySlug, fixedComboView, offerCombos, popularCombos } from "./combos-customer.ts";
 
 const burger = { id: "b", slug: "burger", name: "Classic Burger", basePrice: 181, isAvailable: true, images: [] };
 const fries = { id: "f", slug: "fries", name: "Fries", basePrice: 60, isAvailable: true, images: [] };
@@ -58,5 +58,9 @@ describe("fixed combo customer flow", () => {
   });
   test("sold-out component blocks adding", () => {
     expect(() => bundleCartLines(fixed(), [burger, { ...fries, isAvailable: false }], 1)).toThrow();
+  });
+  test("fixed combo click targets root /combo detail route, never /combos builder", () => {
+    expect(FIXED_COMBO_ROUTE).toBe("/combo/$comboSlug");
+    expect(FIXED_COMBO_ROUTE.startsWith("/combos")).toBe(false);
   });
 });

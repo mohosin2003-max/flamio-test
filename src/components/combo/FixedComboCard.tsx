@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/cart";
 import type { ComboDto } from "@/lib/combos";
-import { bundleCartLines, fixedComboView } from "@/lib/combos-customer";
+import { FIXED_COMBO_ROUTE, bundleCartLines, fixedComboView } from "@/lib/combos-customer";
 import { formatTaka } from "@/lib/format";
 import type { Product } from "@/types/menu";
 
@@ -24,7 +24,7 @@ export function FixedComboCard({ combo, products }: { combo: ComboDto; products:
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <Link to="/combos/$comboSlug" params={{ comboSlug: combo.slug }} className="relative block aspect-[4/3] bg-muted">
+      <Link to={FIXED_COMBO_ROUTE} params={{ comboSlug: combo.slug }} className="relative block aspect-[4/3] bg-muted">
         {combo.imageUrl ? (
           <img src={combo.imageUrl} alt={combo.name} loading="lazy" className="h-full w-full object-cover" />
         ) : (
@@ -37,7 +37,7 @@ export function FixedComboCard({ combo, products }: { combo: ComboDto; products:
         )}
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <Link to="/combos/$comboSlug" params={{ comboSlug: combo.slug }} className="font-display font-extrabold leading-tight">
+        <Link to={FIXED_COMBO_ROUTE} params={{ comboSlug: combo.slug }} className="font-display font-extrabold leading-tight">
           {combo.name}
         </Link>
         {combo.description && <p className="line-clamp-2 text-xs text-muted-foreground">{combo.description}</p>}
