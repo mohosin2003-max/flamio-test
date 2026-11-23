@@ -1,10 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
+import { FixedComboCard } from "@/components/combo/FixedComboCard";
 import { PromoBannerArea } from "@/components/home/PromoBannerArea";
 import { ProductCard } from "@/components/menu/ProductCard";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
+import { offerCombos } from "@/lib/combos-customer";
+import { combosQueryOptions } from "@/lib/combos-query";
 import { menuQueryOptions, restaurantQueryOptions } from "@/lib/menu-repository";
 
 export const Route = createFileRoute("/offers")({
@@ -32,6 +35,7 @@ export const Route = createFileRoute("/offers")({
   loader: ({ context }) => {
     context.queryClient.ensureQueryData(menuQueryOptions());
     context.queryClient.ensureQueryData(restaurantQueryOptions());
+    context.queryClient.ensureQueryData(combosQueryOptions());
   },
   component: OffersPage,
 });
@@ -41,6 +45,8 @@ function OffersPage() {
   const { data: info } = useSuspenseQuery(restaurantQueryOptions());
   const banners = info.banners;
   const specials = menu.products.filter((p) => p.isFeatured);
+  const { data: combos } = useSuspenseQuery(combosQueryOptions());
+  const deals = offerCombos(combos);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10 sm:px-6">
@@ -54,6 +60,19 @@ function OffersPage() {
       </header>
 
       <PromoBannerArea banners={banners} />
+
+      {deals.length > 0 && (
+        <section aria-labelledby="combo-deals">
+          <h2 id="combo-deals" className="font-display text-2xl font-extrabold">
+            Combo Deals
+          </h2>
+          <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {deals.map((combo) => (
+              <FixedComboCard key={combo.id} combo={combo} products={menu.products} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="specials">
         <h2 id="specials" className="font-display text-2xl font-extrabold">

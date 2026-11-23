@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 
+import { FixedComboCard } from "@/components/combo/FixedComboCard";
 import { ProductCard } from "@/components/menu/ProductCard";
+import type { ComboDto } from "@/lib/combos";
 import type { Product } from "@/types/menu";
 
 /**
@@ -10,9 +12,9 @@ import type { Product } from "@/types/menu";
  * (`is_popular` and `is_featured` on products). An item flagged as both appears
  * exactly once, with both badges. Hidden entirely when nothing is selected.
  */
-export function FeaturedSection({ products }: { products: Product[] }) {
+export function FeaturedSection({ products, combos = [] }: { products: Product[]; combos?: ComboDto[] }) {
   const featured = products.filter((p) => p.isAvailable && (p.isPopular || p.isFeatured));
-  if (featured.length === 0) return null;
+  if (featured.length === 0 && combos.length === 0) return null;
 
   // Offers first, then popular picks, keeping the owner's menu order within each.
   const ordered = [
@@ -38,6 +40,9 @@ export function FeaturedSection({ products }: { products: Product[] }) {
         </Link>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {combos.map((combo) => (
+          <FixedComboCard key={combo.id} combo={combo} products={products} />
+        ))}
         {ordered.map((product) => (
           <ProductCard key={product.id} product={product} showOfferBadge />
         ))}

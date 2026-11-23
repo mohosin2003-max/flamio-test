@@ -24,6 +24,7 @@ import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authentic
 import { Route as AuthenticatedChangePasswordRouteImport } from './routes/_authenticated/change-password'
 import { Route as AuthenticatedKitchenRouteImport } from './routes/_authenticated/kitchen'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
+import { Route as CombosComboSlugRouteImport } from './routes/combos.$comboSlug'
 import { Route as MenuIndexRouteImport } from './routes/menu.index'
 import { Route as MenuProductSlugRouteImport } from './routes/menu.$productSlug'
 import { Route as OrderOrderIdRouteImport } from './routes/order.$orderId'
@@ -155,6 +156,11 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   id: '/owner',
   path: '/owner',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const CombosComboSlugRoute = CombosComboSlugRouteImport.update({
+  id: '/$comboSlug',
+  path: '/$comboSlug',
+  getParentRoute: () => CombosRoute,
 } as any)
 const MenuIndexRoute = MenuIndexRouteImport.update({
   id: '/menu/',
@@ -489,7 +495,7 @@ export interface FileRoutesByFullPath {
   '/burger-boost': typeof BurgerBoostRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/combos': typeof CombosRoute
+  '/combos': typeof CombosRouteWithChildren
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offers': typeof OffersRoute
@@ -497,6 +503,7 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/kitchen': typeof AuthenticatedKitchenRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
+  '/combos/$comboSlug': typeof CombosComboSlugRoute
   '/menu/$productSlug': typeof MenuProductSlugRoute
   '/order/$orderId': typeof OrderOrderIdRoute
   '/track/$orderId': typeof TrackOrderIdRoute
@@ -561,13 +568,14 @@ export interface FileRoutesByTo {
   '/burger-boost': typeof BurgerBoostRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/combos': typeof CombosRoute
+  '/combos': typeof CombosRouteWithChildren
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offers': typeof OffersRoute
   '/attendance': typeof AuthenticatedAttendanceRoute
   '/change-password': typeof AuthenticatedChangePasswordRoute
   '/kitchen': typeof AuthenticatedKitchenRoute
+  '/combos/$comboSlug': typeof CombosComboSlugRoute
   '/menu/$productSlug': typeof MenuProductSlugRoute
   '/order/$orderId': typeof OrderOrderIdRoute
   '/track/$orderId': typeof TrackOrderIdRoute
@@ -633,7 +641,7 @@ export interface FileRoutesById {
   '/burger-boost': typeof BurgerBoostRoute
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
-  '/combos': typeof CombosRoute
+  '/combos': typeof CombosRouteWithChildren
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/offers': typeof OffersRoute
@@ -641,6 +649,7 @@ export interface FileRoutesById {
   '/_authenticated/change-password': typeof AuthenticatedChangePasswordRoute
   '/_authenticated/kitchen': typeof AuthenticatedKitchenRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRouteWithChildren
+  '/combos/$comboSlug': typeof CombosComboSlugRoute
   '/menu/$productSlug': typeof MenuProductSlugRoute
   '/order/$orderId': typeof OrderOrderIdRoute
   '/track/$orderId': typeof TrackOrderIdRoute
@@ -715,6 +724,7 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/kitchen'
     | '/owner'
+    | '/combos/$comboSlug'
     | '/menu/$productSlug'
     | '/order/$orderId'
     | '/track/$orderId'
@@ -786,6 +796,7 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/change-password'
     | '/kitchen'
+    | '/combos/$comboSlug'
     | '/menu/$productSlug'
     | '/order/$orderId'
     | '/track/$orderId'
@@ -858,6 +869,7 @@ export interface FileRouteTypes {
     | '/_authenticated/change-password'
     | '/_authenticated/kitchen'
     | '/_authenticated/owner'
+    | '/combos/$comboSlug'
     | '/menu/$productSlug'
     | '/order/$orderId'
     | '/track/$orderId'
@@ -924,7 +936,7 @@ export interface RootRouteChildren {
   BurgerBoostRoute: typeof BurgerBoostRoute
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
-  CombosRoute: typeof CombosRoute
+  CombosRoute: typeof CombosRouteWithChildren
   ContactRoute: typeof ContactRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   OffersRoute: typeof OffersRoute
@@ -1044,6 +1056,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/owner'
       preLoaderRoute: typeof AuthenticatedOwnerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/combos/$comboSlug': {
+      id: '/combos/$comboSlug'
+      path: '/$comboSlug'
+      fullPath: '/combos/$comboSlug'
+      preLoaderRoute: typeof CombosComboSlugRouteImport
+      parentRoute: typeof CombosRoute
     }
     '/menu/': {
       id: '/menu/'
@@ -1594,6 +1613,17 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface CombosRouteChildren {
+  CombosComboSlugRoute: typeof CombosComboSlugRoute
+}
+
+const CombosRouteChildren: CombosRouteChildren = {
+  CombosComboSlugRoute: CombosComboSlugRoute,
+}
+
+const CombosRouteWithChildren =
+  CombosRoute._addFileChildren(CombosRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -1602,7 +1632,7 @@ const rootRouteChildren: RootRouteChildren = {
   BurgerBoostRoute: BurgerBoostRoute,
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
-  CombosRoute: CombosRoute,
+  CombosRoute: CombosRouteWithChildren,
   ContactRoute: ContactRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   OffersRoute: OffersRoute,

@@ -3,6 +3,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { WinnerTicker } from "@/components/challenges/WinnerTicker";
 import { FeaturedSection } from "@/components/home/FeaturedSection";
+import { popularCombos } from "@/lib/combos-customer";
+import { combosQueryOptions } from "@/lib/combos-query";
 import { HomeCarousel } from "@/components/home/HomeCarousel";
 import { InstallAppBanner } from "@/components/home/InstallAppBanner";
 import { LocationSection } from "@/components/home/LocationSection";
@@ -71,6 +73,7 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => {
     context.queryClient.ensureQueryData(menuQueryOptions());
     context.queryClient.ensureQueryData(restaurantQueryOptions());
+    context.queryClient.ensureQueryData(combosQueryOptions());
   },
   component: HomePage,
 });
@@ -78,6 +81,7 @@ export const Route = createFileRoute("/")({
 function HomePage() {
   const { data: menu } = useSuspenseQuery(menuQueryOptions());
   const { data: info } = useSuspenseQuery(restaurantQueryOptions());
+  const { data: combos } = useSuspenseQuery(combosQueryOptions());
 
   const featured = menu.products.filter((p) => p.isFeatured);
   const popular = menu.products.filter((p) => p.isPopular);
@@ -138,7 +142,7 @@ function HomePage() {
         </ul>
       </section>
 
-      <FeaturedSection products={menu.products} />
+      <FeaturedSection products={menu.products} combos={popularCombos(combos)} />
 
       <RemainingMenuSection
         products={menu.products}
