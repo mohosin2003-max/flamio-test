@@ -94,7 +94,7 @@ function FixedComboPage() {
           {combo.imageUrl ? (
             <img src={combo.imageUrl} alt={combo.name} width={800} height={800} className="aspect-square w-full object-cover" />
           ) : (
-            <div className="grid aspect-square place-items-center bg-muted font-display text-4xl font-black text-muted-foreground">COMBO</div>
+            <div className="grid aspect-square place-items-center bg-muted text-muted-foreground">Image coming soon</div>
           )}
           {maths.discountPercent > 0 && (
             <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-sm font-bold text-primary-foreground">{maths.discountPercent}% OFF</span>
