@@ -222,13 +222,14 @@ export function canManage(access: PermissionAccess, permission: StaffPermission)
  * staffGetAttendanceWorkspace (staff role, own records only), so any staff
  * account can open its own duty. Owners/managers use /owner/attendance instead.
  */
-export function canSeeStaffDuty(access: (NonNullable<PermissionAccess> & { isStaff?: boolean }) | null | undefined): boolean {
-  return Boolean(access && access.isStaff && !access.isOwner && !access.isManager);
+export function canSeeStaffDuty(access: (NonNullable<PermissionAccess> & { isStaff?: boolean; roles?: string[] }) | null | undefined): boolean {
+  // Real role status only: `isOwner` is not consulted here.
+  return Boolean(access?.isStaff && !access?.isManager && !access?.roles?.includes("owner"));
 }
 
-/** Owners/managers get the owner attendance entry in the workspace nav. */
-export function canSeeOwnerAttendance(access: { isOwner?: boolean; isManager?: boolean } | null | undefined): boolean {
-  return Boolean(access && (access.isOwner || access.isManager));
+/** Real Owner role or Manager status gets the owner attendance entry. Never uses `isOwner`. */
+export function canSeeOwnerAttendance(access: { isOwner?: boolean; isManager?: boolean; roles?: string[] } | null | undefined): boolean {
+  return Boolean(access?.isManager || access?.roles?.includes("owner"));
 }
 
 /**
@@ -237,9 +238,9 @@ export function canSeeOwnerAttendance(access: { isOwner?: boolean; isManager?: b
  * Returns [] for anyone without a workspace role (customers).
  */
 export type WorkspaceNavKind = "home" | "messages" | "orders" | "duty" | "account";
-export function workspaceNavKinds(access: { isStaff?: boolean; isOwner?: boolean; isManager?: boolean } | null | undefined): WorkspaceNavKind[] {
+export function workspaceNavKinds(access: { isStaff?: boolean; isOwner?: boolean; isManager?: boolean; roles?: string[] } | null | undefined): WorkspaceNavKind[] {
   if (!access) return [];
-  if (access.isOwner || access.isManager) return ["home", "messages", "orders", "account"];
+  if (access.roles?.includes("owner") || access.isManager) return ["home", "messages", "orders", "account"];
   if (access.isStaff) return ["home", "messages", "orders", "duty", "account"];
   return [];
 }

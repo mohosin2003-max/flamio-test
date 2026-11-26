@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Clock, Home, Lock, MessageCircle, ReceiptText, UserRound } from "lucide-react";
+import { CalendarCheck, Home, Lock, MessageCircle, ReceiptText, UserRound } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
@@ -15,7 +15,7 @@ const BASE_ITEMS = [
   { to: "/owner", label: "Home", icon: Home, kind: "home" },
   { to: "/owner/inbox", label: "Messages", icon: MessageCircle, kind: "messages" },
   { to: "/owner/orders", label: "Orders", icon: ReceiptText, kind: "orders" },
-  { to: "/attendance", label: "My duty", icon: Clock, kind: "duty" },
+  { to: "/attendance", label: "My Duty", icon: CalendarCheck, kind: "duty" },
   { to: "/owner/account", label: "Account", icon: UserRound, kind: "account" },
 ] as const;
 type NavItem = (typeof BASE_ITEMS)[number];
@@ -55,14 +55,15 @@ export function StaffBottomNav() {
   // Customers / unauthorized accounts never get staff navigation.
   if (!signedIn || !access.data || !workspaceUser) return null;
 
+  const onDuty = pathname === "/attendance" || pathname.startsWith("/attendance/");
   function isActive(kind: NavItem["kind"]) {
     if (kind === "messages") return pathname.startsWith("/owner/inbox");
     if (kind === "orders") return pathname.startsWith("/owner/orders");
-    if (kind === "duty") return pathname === "/attendance";
+    if (kind === "duty") return onDuty;
     if (kind === "account") {
       return ["/owner/account", "/owner/my-account", "/owner/staff", "/owner/staff-accounts", "/owner/settings"].some((path) => pathname.startsWith(path));
     }
-    return !pathname.startsWith("/owner/inbox") && !pathname.startsWith("/owner/orders") && pathname !== "/attendance" && !["/owner/account", "/owner/my-account", "/owner/staff", "/owner/staff-accounts", "/owner/settings"].some((path) => pathname.startsWith(path));
+    return !pathname.startsWith("/owner/inbox") && !pathname.startsWith("/owner/orders") && !onDuty && !["/owner/account", "/owner/my-account", "/owner/staff", "/owner/staff-accounts", "/owner/settings"].some((path) => pathname.startsWith(path));
   }
 
   return (

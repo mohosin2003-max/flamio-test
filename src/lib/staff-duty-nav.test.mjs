@@ -47,3 +47,21 @@ describe("Workspace bottom nav items", () => {
     expect(workspaceNavKinds({})).toEqual([]);
   });
 });
+
+describe("Real-role rule (isOwner flag is ignored)", () => {
+  const overloadedStaff = { isStaff: true, isOwner: true, isManager: false, roles: ["staff"] };
+  test("staff with overloaded isOwner still sees My Duty", () => {
+    expect(canSeeStaffDuty(overloadedStaff)).toBe(true);
+    expect(workspaceNavKinds(overloadedStaff)).toEqual(["home", "messages", "orders", "duty", "account"]);
+  });
+  test("overloaded isOwner alone does not unlock owner attendance", () => {
+    expect(canSeeOwnerAttendance(overloadedStaff)).toBe(false);
+    expect(canSeeOwnerAttendance({ isOwner: true })).toBe(false);
+  });
+  test("real owner role uses owner attendance with 4 nav items", () => {
+    const realOwner = { isStaff: true, roles: ["owner"] };
+    expect(canSeeOwnerAttendance(realOwner)).toBe(true);
+    expect(canSeeStaffDuty(realOwner)).toBe(false);
+    expect(workspaceNavKinds(realOwner)).toEqual(["home", "messages", "orders", "account"]);
+  });
+});

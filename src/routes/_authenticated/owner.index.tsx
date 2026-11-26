@@ -4,12 +4,12 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { LucideIcon } from "lucide-react";
-import { Boxes, CalendarClock, ChefHat, ClipboardList, Contact, CookingPot, Gift, HandCoins, Images, LayoutGrid, MessageCircle, PackageCheck, ReceiptText, Settings2, ShieldCheck, ShoppingBag, Tags, Truck, Users, UtensilsCrossed, WalletCards } from "lucide-react";
+import { Boxes, CalendarCheck, CalendarClock, ChefHat, ClipboardList, Contact, CookingPot, Gift, HandCoins, Images, LayoutGrid, MessageCircle, PackageCheck, ReceiptText, Settings2, ShieldCheck, ShoppingBag, Tags, Truck, Users, UtensilsCrossed, WalletCards } from "lucide-react";
 
 import { PushToggle } from "@/components/notifications/PushToggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBDT } from "@/lib/format";
-import { hasPermission, type StaffPermission } from "@/lib/permissions";
+import { canSeeStaffDuty, hasPermission, type StaffPermission } from "@/lib/permissions";
 import { ownerGetDashboardSummary } from "@/lib/dashboard.functions";
 
 export const Route = createFileRoute("/_authenticated/owner/")({
@@ -25,9 +25,10 @@ export const Route = createFileRoute("/_authenticated/owner/")({
   component: OwnerHome,
 });
 
-type Module = { to: string; label: string; description: string; icon: LucideIcon; permission: StaffPermission | StaffPermission[]; ownerOnly?: boolean; ownerRoleOnly?: boolean; prominent?: boolean };
+type Module = { to: string; label: string; description: string; icon: LucideIcon; permission: StaffPermission | StaffPermission[]; ownerOnly?: boolean; ownerRoleOnly?: boolean; staffDutyOnly?: boolean; prominent?: boolean };
 
 const MODULES: Module[] = [
+  { to: "/attendance", label: "My Duty", description: "Clock in/out, breaks and tasks", icon: CalendarCheck, permission: "attendance", staffDutyOnly: true, prominent: true },
   { to: "/owner/pos", label: "Counter Sale", description: "Create an in-store sale", icon: ReceiptText, permission: "pos", prominent: true },
   { to: "/owner/platform-sale", label: "Platform Sale", description: "Record a platform sale", icon: ShoppingBag, permission: "platform_sales" },
   { to: "/kitchen", label: "Kitchen", description: "Open the live kitchen queue", icon: ChefHat, permission: "kitchen", prominent: true },
@@ -66,7 +67,7 @@ function OwnerHome() {
   const isOwnerRole = Boolean(access.data?.roles?.includes("owner"));
   const modules = MODULES.filter(
     (module) =>
-      can(module.permission) &&
+      (module.staffDutyOnly ? canSeeStaffDuty(access.data) : can(module.permission)) &&
       (!module.ownerOnly || access.data?.isManager) &&
       (!module.ownerRoleOnly || isOwnerRole),
   );
