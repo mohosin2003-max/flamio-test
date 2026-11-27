@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   ChevronLeft,
   ChevronRight,
@@ -46,6 +47,7 @@ import {
   submitBurgerBoostGameplay,
   expireBurgerBoostSession,
   claimBurgerBoostReward,
+  getBurgerBoostPublicSettings,
 } from "@/lib/burger-boost.functions";
 import {
   OPERATION_RULES_VERSION,
@@ -60,6 +62,7 @@ import {
 import {
   createPauseClock,
   gameplayDiscountDisplay,
+  cappedGameplayDiscountDisplay,
   boostDelta,
   type PauseClock,
 } from "@/lib/burger-boost-pause";
@@ -90,6 +93,13 @@ type Screen = "start" | "playing" | "over";
 export function BurgerBoostGame({ gateCount = DEFAULT_GATE_COUNT }: { gateCount?: number }) {
   const navigate = useNavigate();
   const claimFn = useServerFn(claimBurgerBoostReward);
+  const publicSettingsFn = useServerFn(getBurgerBoostPublicSettings);
+  const publicSettings = useQuery({
+    queryKey: ["burger-boost", "public-settings"],
+    queryFn: () => publicSettingsFn(),
+  });
+  // No optimistic/client maximum: loading or failed reads display zero.
+  const ownerMax = publicSettings.isSuccess ? publicSettings.data?.ownerMax : undefined;
   const [claim, setClaim] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const claimReward = async () => {
     const sid = liveRef.current?.sessionId;
@@ -425,7 +435,7 @@ export function BurgerBoostGame({ gateCount = DEFAULT_GATE_COUNT }: { gateCount?
           <Hud
             live={isLive}
             v2={hud.v2}
-            discount={gameplayDiscountDisplay(hud.meter)}
+            discount={cappedGameplayDiscountDisplay(hud.meter, ownerMax)}
             meter={hud.meter}
             score={hud.score}
             remaining={remaining}
