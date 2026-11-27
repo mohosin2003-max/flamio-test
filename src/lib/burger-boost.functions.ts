@@ -17,6 +17,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createClient } from "@supabase/supabase-js";
 import { publicRewardSettings } from "@/lib/burger-boost-settings";
+import { RELEASE_LOCKS, isReleaseOpen } from "@/lib/burger-boost-reward-flow";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateTrack, sanitizeGates, type PublicGate } from "@/lib/burger-boost-rules";
@@ -154,6 +155,11 @@ export type ApiDeps = {
   reward?: RewardDeps;
   /** Reward reservation claim RPC. Absent => claim fails closed. */
   claim?: (sessionId: string, userId: string) => Promise<unknown>;
+  /**
+   * Release-lock config (tests only inject this). Defaults to RELEASE_LOCKS.
+   * Missing/invalid config fails closed: claim stays locked.
+   */
+  locks?: unknown;
 };
 
 /**
@@ -366,6 +372,10 @@ export function createBurgerBoostApi(deps: ApiDeps) {
       if (!uid) return { ok: false as const, error: MSG.unauthenticated };
       const p = sessionIdSchema.safeParse(input);
       if (!p.success) return { ok: false as const, error: MSG.notFound };
+      // Step 4B: coupon issuance stays locked pending a separate release
+      // approval. While locked the claim RPC is never invoked.
+      if (!isReleaseOpen("locks" in deps ? deps.locks : RELEASE_LOCKS, "couponIssuance"))
+        return { ok: false as const, error: MSG.unavailable };
       if (!deps.claim) return { ok: false as const, error: MSG.unavailable };
       try {
         const { parseClaimResult } = await import("@/lib/burger-boost-claim");

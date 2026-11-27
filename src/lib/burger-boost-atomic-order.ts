@@ -11,7 +11,7 @@
  * RELEASE_LOCKS.checkout is false. callAtomicRewardOrder refuses while locked.
  * The browser never supplies discount, percent, tier, limit or eligible subtotal.
  */
-import { RELEASE_LOCKS } from "./burger-boost-reward-flow";
+import { RELEASE_LOCKS, isReleaseOpen } from "./burger-boost-reward-flow";
 import { rewardDiscount, type TrustedLine } from "./burger-boost-eligibility";
 
 export const ATOMIC_ORDER_RPC = "place_order_with_reward" as const;
@@ -168,7 +168,7 @@ export async function callAtomicRewardOrder(
   args: AtomicOrderArgs,
   locks: { checkout: boolean } = RELEASE_LOCKS,
 ): Promise<AtomicOrderResult> {
-  if (!locks.checkout)
+  if (!isReleaseOpen(locks, "checkout"))
     return { ok: false, code: "release_locked", message: MESSAGES.release_locked as string };
   const { data, error } = await client.rpc(ATOMIC_ORDER_RPC, args);
   if (error)

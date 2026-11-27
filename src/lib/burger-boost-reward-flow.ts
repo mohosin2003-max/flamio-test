@@ -13,6 +13,18 @@ import { allocateReward, type Allocation, type DailyUsage, type RewardSettings, 
 /** Mirrors the database locks. Only an approved release changes these. */
 export const RELEASE_LOCKS = { couponIssuance: false, checkout: false } as const;
 
+/**
+ * Step 4B fail-closed lock read. A lock is open ONLY when the config is a
+ * plain object whose key is the literal boolean `true`. Missing, null,
+ * non-object, string ("true"), numeric (1) or otherwise invalid config is
+ * treated as LOCKED. Checkout and coupon issuance stay locked pending a
+ * separate, explicit release approval.
+ */
+export function isReleaseOpen(locks: unknown, key: "couponIssuance" | "checkout"): boolean {
+  if (locks === null || typeof locks !== "object") return false;
+  return (locks as Record<string, unknown>)[key] === true;
+}
+
 export type CompletionDecision =
   | { kind: "practice"; awardedDiscountPercent: 0 }
   | { kind: "loss"; awardedDiscountPercent: 0 }
@@ -28,7 +40,7 @@ export function decideCompletion(input: {
   if (input.mode !== "reward") return { kind: "practice", awardedDiscountPercent: 0 };
   if (!Number.isFinite(input.finalMeter) || input.finalMeter <= 0) return { kind: "loss", awardedDiscountPercent: 0 };
   // Allocation day = the session's START Dhaka date, never completion time.
-  if (!locks.couponIssuance) {
+  if (!isReleaseOpen(locks, "couponIssuance")) {
     const copy: DailyUsage = { ...input.usage };
     const a: Allocation = allocateReward(copy, input.settings, "reward", input.finalMeter, input.sessionStartedAt);
     if (a.tier === "none") return { kind: "no_reward", awardedDiscountPercent: 0, reason: a.reason === "zero_discount" ? "zero_discount" : "quota_exhausted" };

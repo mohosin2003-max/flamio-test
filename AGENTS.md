@@ -17,3 +17,4 @@
 - Burger Boost public settings use a narrow read-only owner-max RPC through a server publishable client; Owner settings RPCs require a verified Owner role through the authenticated client before loading privileged transport.
 - Burger Boost's in-game Store Discount uses the public-settings query and a fail-closed HUD-only cap; keep the raw meter and practice score independent so display limits cannot alter gameplay or rewards.
 - Step 4B order inserts always send the intended idempotency column and fail visibly on an unapplied schema; the in-memory ledger is not a database-level guarantee.
+- Burger Boost release locks are read only through `isReleaseOpen` (src/lib/burger-boost-reward-flow.ts), open only for a literal `true`; every server reward/coupon/reward-checkout entry checks it before any RPC, so missing or malformed config fails closed.

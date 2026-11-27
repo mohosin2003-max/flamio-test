@@ -14,7 +14,7 @@ import {
   assertServerEnvironment, canonicalTelemetry, generateSeed, int8StringToUnsigned, sha256Hex,
   GATE_COUNT, HARD_CUTOFF_MS, type BurgerBoostSessionRepository,
 } from "./burger-boost-session-core";
-import { RELEASE_LOCKS } from "./burger-boost-reward-flow";
+import { RELEASE_LOCKS, isReleaseOpen } from "./burger-boost-reward-flow";
 
 assertServerEnvironment();
 
@@ -126,7 +126,9 @@ export function createRewardService(deps: {
       if (res === "not_eligible") return { ok: false, status: "completed", error: "session already finalized" };
       if (typeof res !== "string" || !OUTCOMES.has(res)) return { ok: false, status: "unavailable", error: "completion failed" };
       // Locks: the RPC never awards today; enforce 0 here too regardless of its echo.
-      if (Number(r.awarded_discount_percent ?? 0) !== 0 && !RELEASE_LOCKS.couponIssuance) {
+      // Step 4B: any non-zero, non-numeric or malformed echo fails closed while locked.
+      const echoed = r.awarded_discount_percent ?? 0;
+      if ((typeof echoed !== "number" || echoed !== 0) && !isReleaseOpen(RELEASE_LOCKS, "couponIssuance")) {
         return { ok: false, status: "unavailable", error: "lock violation" };
       }
       return { ok: true, verifiedScore: Math.max(0, m.finalMeter), finalMeter: m.finalMeter, outcome: res as RewardOutcome, awardedDiscountPercent: 0 };

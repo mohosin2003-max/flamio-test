@@ -11,7 +11,7 @@
  *   best-effort guard, NOT a cross-worker database guarantee.
  * - TEST business rule: coupon + Burger Boost reward reservation = REJECT.
  */
-import { RELEASE_LOCKS } from "./burger-boost-reward-flow";
+import { RELEASE_LOCKS, isReleaseOpen } from "./burger-boost-reward-flow";
 
 export type PriceableLine = {
   productId: string;
@@ -163,7 +163,8 @@ export class IdempotencyLedger {
  * the approved place_order_with_reward RPC must be installed first.
  */
 export function assertRewardCheckoutAllowed(locks: { checkout: boolean } = RELEASE_LOCKS): never {
-  if (!locks.checkout) throw new Error("Burger Boost rewards can't be used at checkout yet.");
+  if (!isReleaseOpen(locks, "checkout"))
+    throw new Error("Burger Boost rewards can't be used at checkout yet.");
   throw new Error("Burger Boost reward checkout isn't installed yet.");
 }
 
