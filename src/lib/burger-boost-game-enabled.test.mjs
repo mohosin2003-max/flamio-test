@@ -67,7 +67,7 @@ describe("owner game on/off", () => {
     expect(RELEASE_LOCKS.couponIssuance).toBe(false);
   });
   test("migration only touches game_enabled/updated_at and no locks", () => {
-    const sql = readFileSync(new URL("../../supabase/migrations/20261121004000_bb_set_game_enabled_rpc.sql", import.meta.url), "utf8");
+    const sql = readFileSync(new URL("../../supabase/migrations/20261120191403_bb_set_game_enabled_rpc.sql", import.meta.url), "utf8");
     const code = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
     expect(code).not.toMatch(/DROP CONSTRAINT|bb_sessions_discount_locked|bb_coupons_phase1_locked|game_enabled\s*=\s*true/i);
     expect(code).not.toMatch(/TO (anon|authenticated|PUBLIC)/);
