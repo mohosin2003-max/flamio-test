@@ -7,14 +7,14 @@
  * replay of the persisted seed + persisted rules version. Client values for
  * score, meter, discount, seed or status are never read.
  *
- * Phase 2 reward issuance is enabled in TEST; the database remains authoritative for the reward amount and coupon lifecycle.
+ * Release locks stay on: awardedDiscountPercent is always 0 and no coupon is issued.
  */
 import { replayDiscountMeter, OPERATION_RULES_VERSION, TIERED_RULES_VERSION } from "./burger-boost-rules";
 import {
   assertServerEnvironment, canonicalTelemetry, generateSeed, int8StringToUnsigned, sha256Hex,
   GATE_COUNT, HARD_CUTOFF_MS, type BurgerBoostSessionRepository,
 } from "./burger-boost-session-core";
-import { RELEASE_LOCKS } from "./burger-boost-reward-flow";
+import { RELEASE_LOCKS, isReleaseOpen } from "./burger-boost-reward-flow";
 
 assertServerEnvironment();
 
@@ -24,9 +24,6 @@ export interface BurgerBoostRewardTransport {
   prepare_reward_session(p: { p_id: string; p_user_id: string; p_seed: string }): Promise<RewardRpcResult>;
   acknowledge_reward_start(p: { p_id: string; p_user_id: string }): Promise<RewardRpcResult>;
   complete_reward_session(p: { p_id: string; p_user_id: string; p_final_meter: number; p_telemetry_hash: string }): Promise<RewardRpcResult>;
-  claim_reward_reservation(p: { p_session_id: string; p_user_id: string }): Promise<RewardRpcResult>;
-  place_order_with_reward(p: { p_user_id: string; p_reservation_id: string; p_idempotency_key: string; p_order: unknown; p_items: unknown }): Promise<RewardRpcResult>;
-  get_active_reward(p: { p_user_id: string }): Promise<RewardRpcResult>;
   transition_session(p: { p_id: string; p_user_id: string; p_target_status: "expired" | "rejected" }): Promise<boolean>;
 }
 
@@ -41,11 +38,8 @@ export type AckResult =
   | { ok: false; reason: "ack_expired" | "attempt_used" | "not_found" | "invalid_state" | "unavailable" };
 
 export type RewardOutcome = "release_locked" | "loss" | "none" | "full" | "partial";
-export type ClaimResult =
-  | { ok: true; reservationId: string; tier: "full" | "partial"; discountPercent: number; status: "reserved" | "existing"; expiresAt: number }
-  | { ok: false; reason: "game_disabled" | "not_eligible" | "loss" | "quota_exhausted" | "unavailable" };
 export type CompleteResult =
-  | { ok: true; verifiedScore: number; finalMeter: number; outcome: RewardOutcome; awardedDiscountPercent: number }
+  | { ok: true; verifiedScore: number; finalMeter: number; outcome: RewardOutcome; awardedDiscountPercent: 0 }
   | { ok: false; status: "not_found" | "not_reward" | "expired" | "rejected" | "completed" | "unavailable"; error: string };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,55 +93,6 @@ export function createRewardService(deps: {
       catch { return false; }
     },
 
-    async claim(userId: string, sessionId: string): Promise<ClaimResult> {
-      if (!UUID_RE.test(userId) || !UUID_RE.test(sessionId)) return { ok: false, reason: "not_eligible" };
-      const r = await t.claim_reward_reservation({ p_session_id: sessionId, p_user_id: userId });
-      const res = r?.result;
-      if (res === "game_disabled") return { ok: false, reason: "game_disabled" };
-      if (res === "not_eligible") return { ok: false, reason: "not_eligible" };
-      if (res === "loss") return { ok: false, reason: "loss" };
-      if (res === "quota_exhausted") return { ok: false, reason: "quota_exhausted" };
-      if (res !== "reserved" && res !== "existing") return { ok: false, reason: "unavailable" };
-      const id = r.id, tier = r.tier, expiresAt = ts(r.expires_at), pct = Number(r.discount_percent ?? 0);
-      if (typeof id !== "string" || !UUID_RE.test(id) || (tier !== "full" && tier !== "partial") ||
-          !Number.isInteger(pct) || pct < 0 || !Number.isFinite(expiresAt)) return { ok: false, reason: "unavailable" };
-      if (!RELEASE_LOCKS.couponIssuance && pct !== 0) return { ok: false, reason: "unavailable" };
-      return { ok: true, reservationId: id, tier, discountPercent: pct, status: res as "reserved" | "existing", expiresAt };
-    },
-
-    async placeOrder(userId: string, reservationId: string, idempotencyKey: string, order: unknown, items: unknown) {
-      if (!UUID_RE.test(userId) || !UUID_RE.test(reservationId) || idempotencyKey.length < 8) {
-        return { ok: false as const, error: "invalid checkout request" };
-      }
-      const r = await t.place_order_with_reward({
-        p_user_id: userId,
-        p_reservation_id: reservationId,
-        p_idempotency_key: idempotencyKey,
-        p_order: order,
-        p_items: items,
-      });
-      if (r?.result !== "order_created" && r?.result !== "existing_order") {
-        const error = r?.result === "reservation_expired" ? "Your reward reservation expired."
-          : r?.result === "reservation_invalid" ? "This reward reservation is no longer valid."
-          : r?.result === "below_minimum" ? `Minimum order is ৳${Number(r.minimum_order_bdt ?? 0)}.`
-          : r?.result === "coupon_invalid" ? "This reward coupon is no longer valid."
-          : r?.result === "reward_disabled" ? "Reward checkout is temporarily unavailable."
-          : "We couldn't place the reward order.";
-        return { ok: false as const, error };
-      }
-      return {
-        ok: true as const,
-        orderId: String(r.order_id),
-        orderCode: String(r.order_code ?? ""),
-        subtotal: Number(r.subtotal ?? 0),
-        discount: Number(r.discount ?? 0),
-        deliveryCharge: Number(r.delivery_charge ?? 0),
-        total: Number(r.total ?? 0),
-        couponCode: String(r.coupon_code ?? ""),
-        discountPercent: Number(r.discount_percent ?? 0),
-      };
-    },
-
     /** `payload` is untrusted; only playerActions is read. */
     async complete(userId: string, sessionId: string, payload: unknown): Promise<CompleteResult> {
       const rec = await deps.repo.findForUser(sessionId, userId);
@@ -180,15 +125,13 @@ export function createRewardService(deps: {
       if (res === "expired") return { ok: false, status: "expired", error: "hard cutoff exceeded" };
       if (res === "not_eligible") return { ok: false, status: "completed", error: "session already finalized" };
       if (typeof res !== "string" || !OUTCOMES.has(res)) return { ok: false, status: "unavailable", error: "completion failed" };
-      // The RPC is authoritative; enforce the configured Phase 2 ceiling at the server boundary.
-      const awardedDiscountPercent = Number(r.awarded_discount_percent ?? 0);
-      if (!Number.isInteger(awardedDiscountPercent) || awardedDiscountPercent < 0 || awardedDiscountPercent > 30) {
-        return { ok: false, status: "unavailable", error: "invalid reward amount" };
-      }
-      if (!RELEASE_LOCKS.couponIssuance && awardedDiscountPercent !== 0) {
+      // Locks: the RPC never awards today; enforce 0 here too regardless of its echo.
+      // Step 4B: any non-zero, non-numeric or malformed echo fails closed while locked.
+      const echoed = r.awarded_discount_percent ?? 0;
+      if ((typeof echoed !== "number" || echoed !== 0) && !isReleaseOpen(RELEASE_LOCKS, "couponIssuance")) {
         return { ok: false, status: "unavailable", error: "lock violation" };
       }
-      return { ok: true, verifiedScore: Math.max(0, m.finalMeter), finalMeter: m.finalMeter, outcome: res as RewardOutcome, awardedDiscountPercent };
+      return { ok: true, verifiedScore: Math.max(0, m.finalMeter), finalMeter: m.finalMeter, outcome: res as RewardOutcome, awardedDiscountPercent: 0 };
     },
   };
 }

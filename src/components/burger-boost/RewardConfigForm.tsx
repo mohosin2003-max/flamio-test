@@ -1,84 +1,112 @@
-import { useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save, ShieldCheck } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getOwnerRewardConfig, updateOwnerRewardConfig } from "@/lib/burger-boost-owner.functions";
-import { DEFAULT_REWARD_CONFIG, REWARD_CONFIG_CEILING_PERCENT, type RewardConfig } from "@/lib/burger-boost-reward-config";
+import {
+  INITIAL_REWARD_CONFIG,
+  REWARD_CONFIG_CEILING_PERCENT,
+  validateRewardConfig,
+  type RewardConfig,
+} from "@/lib/burger-boost-reward-config";
+
+const KEY = ["owner", "burger-boost", "reward-config"];
 
 export function RewardConfigForm() {
-  const getConfig = useServerFn(getOwnerRewardConfig);
+  const fetchConfig = useServerFn(getOwnerRewardConfig);
   const saveConfig = useServerFn(updateOwnerRewardConfig);
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["owner", "burger-boost", "reward-config"], queryFn: () => getConfig() });
-  const [draft, setDraft] = useState<RewardConfig | null>(null);
-
-  const current = draft ?? q.data ?? DEFAULT_REWARD_CONFIG;
+  const q = useQuery({ queryKey: KEY, queryFn: () => fetchConfig(), retry: false });
+  const [form, setForm] = useState<RewardConfig>({ ...INITIAL_REWARD_CONFIG });
+  useEffect(() => {
+    if (q.data?.config) setForm(q.data.config);
+  }, [q.data]);
   const m = useMutation({
-    mutationFn: (value: RewardConfig) => saveConfig({ data: value }),
-    onSuccess: (value) => {
-      setDraft(value);
-      qc.setQueryData(["owner", "burger-boost", "reward-config"], value);
+    mutationFn: (c: RewardConfig) => saveConfig({ data: c }),
+    onSuccess: (v) => {
+      qc.setQueryData(KEY, v);
+      toast.success("Reward settings saved");
     },
   });
-
-  const set = <K extends keyof RewardConfig>(key: K, value: RewardConfig[K]) =>
-    setDraft({ ...current, [key]: value });
-
-  if (q.isPending) return <Card><CardContent className="p-4 text-sm text-muted-foreground">Loading reward settings…</CardContent></Card>;
-  if (q.error) return <Card><CardContent className="p-4 text-sm text-destructive">Reward settings are not available yet. Apply the approved TEST database migration first.</CardContent></Card>;
+  const available = q.data?.available === true;
+  const check = validateRewardConfig(form);
+  const num = (k: keyof RewardConfig) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((c) => ({ ...c, [k]: e.target.valueAsNumber }));
 
   return (
-    <Card>
-      <CardContent className="space-y-4 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="font-semibold">Reward settings</p>
-            <p className="text-sm text-muted-foreground">Owner-controlled Phase 2 configuration. Reward issuance and checkout are now enabled in TEST.</p>
-          </div>
-          <Badge variant="outline"><ShieldCheck className="mr-1 size-3" />Max {REWARD_CONFIG_CEILING_PERCENT}%</Badge>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Default Discount (%)</Label>
-            <Input type="number" min={0} max={current.ownerMaxDiscountPercent} value={current.defaultDiscountPercent} onChange={(e) => set("defaultDiscountPercent", Number(e.target.value))} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Maximum Discount (%)</Label>
-            <Input type="number" min={0} max={REWARD_CONFIG_CEILING_PERCENT} value={current.ownerMaxDiscountPercent} onChange={(e) => set("ownerMaxDiscountPercent", Number(e.target.value))} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Coupon Validity (Days)</Label>
-            <Input type="number" min={1} max={365} value={current.couponValidityDays} onChange={(e) => set("couponValidityDays", Number(e.target.value))} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Minimum Order (৳)</Label>
-            <Input type="number" min={0} max={100000} value={current.minimumOrderAmount} onChange={(e) => set("minimumOrderAmount", Number(e.target.value))} />
-          </div>
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div><Label>Coupon Stacking</Label><p className="text-xs text-muted-foreground">Allow another coupon with this reward</p></div>
-            <Switch checked={current.couponStackingEnabled} onCheckedChange={(v) => set("couponStackingEnabled", v)} />
-          </div>
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <div><Label>Reward System</Label><p className="text-xs text-muted-foreground">Live TEST reward controls. Changes are server-validated and capped at 30%.</p></div>
-            <Switch checked={current.rewardSystemEnabled} onCheckedChange={(v) => set("rewardSystemEnabled", v)} />
-          </div>
-        </div>
-
-        {m.error && <p className="text-sm text-destructive">{m.error instanceof Error ? m.error.message : "Could not save reward settings."}</p>}
-        {m.isSuccess && <p className="text-sm text-green-600">Reward settings saved.</p>}
-
-        <Button onClick={() => m.mutate(current)} disabled={m.isPending} className="gap-2">
-          <Save className="size-4" /> {m.isPending ? "Saving…" : "Save settings"}
-        </Button>
-      </CardContent>
-    </Card>
+    <section className="space-y-4 border-y border-border py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Future reward settings</h2>
+        <Badge variant="outline">{available ? "Saved settings" : "Unavailable · not saved"}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Prepared for a later release. Customers still get 0% today · coupons locked · checkout locked.
+      </p>
+      {q.isPending ? (
+        <Skeleton className="h-32 w-full" />
+      ) : (
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (available && check.ok && !m.isPending) m.mutate(form);
+          }}
+        >
+          {!available && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {q.error
+                ? "Owner settings access could not be verified."
+                : "The approved TEST database update is pending. Starting values below are not saved."}
+            </p>
+          )}
+          <fieldset disabled={!available || m.isPending} className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="rc-default">Default Discount (%)</Label>
+              <Input id="rc-default" type="number" step={1} min={0} max={form.ownerMaxDiscountPercent}
+                value={form.defaultDiscountPercent} onChange={num("defaultDiscountPercent")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rc-max">Maximum Discount (%) · limit {REWARD_CONFIG_CEILING_PERCENT}%</Label>
+              <Input id="rc-max" type="number" step={1} min={0} max={REWARD_CONFIG_CEILING_PERCENT}
+                value={form.ownerMaxDiscountPercent} onChange={num("ownerMaxDiscountPercent")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rc-days">Coupon Validity (days)</Label>
+              <Input id="rc-days" type="number" step={1} min={1} max={365}
+                value={form.couponValidityDays} onChange={num("couponValidityDays")} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="rc-min">Minimum Order (৳)</Label>
+              <Input id="rc-min" type="number" step={1} min={0}
+                value={form.minimumOrderAmount} onChange={num("minimumOrderAmount")} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="rc-stack">Coupon Stacking</Label>
+              <Switch id="rc-stack" checked={form.couponStackingEnabled}
+                onCheckedChange={(v) => setForm((c) => ({ ...c, couponStackingEnabled: v }))} />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="rc-enabled">Reward System</Label>
+              <Switch id="rc-enabled" checked={form.rewardSystemEnabled}
+                onCheckedChange={(v) => setForm((c) => ({ ...c, rewardSystemEnabled: v }))} />
+            </div>
+          </fieldset>
+          {!check.ok && available && (
+            <p role="alert" className="text-sm text-destructive">{check.errors.join(" ")}</p>
+          )}
+          {m.error && <p role="alert" className="text-sm text-destructive">{m.error.message}</p>}
+          <Button type="submit" disabled={!available || !check.ok || m.isPending}>
+            {m.isPending ? "Saving…" : "Save reward settings"}
+          </Button>
+        </form>
+      )}
+    </section>
   );
 }

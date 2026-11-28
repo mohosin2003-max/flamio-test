@@ -1,5 +1,5 @@
 /**
- * FLAMIO delivery rider on a classic motorcycle (procedural Canvas 2D, visual only, browser only).
+ * FLAMIO superhero cat sprinting with a burger (procedural Canvas 2D, visual only, browser only).
  * Animation is driven by the caller's existing `now` timestamp and by
  * already-resolved game state (lane, layers, spoiledHits). It never decides
  * lanes, outcomes, score or timing.
@@ -23,7 +23,7 @@ export const MASCOT_BRANDING = { jersey: "FLAMIO", cape: "FLAMIO" } as const;
  * Three-quarter carry: upper torso turned slightly so the burger is held out in
  * front of the chest on the player's right, clear of the lower-back seam.
  */
-export const BURGER_GRIP = { bx: 30, by: -52, halfSpan: 17 } as const;
+export const BURGER_GRIP = { bx: 1, by: -55, halfSpan: 17 } as const;
 /** Periodic backward glance: every 4.5 s, lasting 700 ms. */
 export const GLANCE_PERIOD_MS = 4500;
 export const GLANCE_MS = 700;
@@ -294,146 +294,193 @@ function burger(ctx: Ctx, x: number, bottomY: number, w: number, layers: readonl
   ctx.restore();
 }
 
-/* ------------------------ FLAMIO delivery rider ---------------------------- */
-/*
- * Rear-elevated three-quarter view of an original classic single-cylinder
- * motorcycle (Royal Enfield Classic-style silhouette, no real logos) with a
- * FLAMIO delivery rider. Unit space: ground contact at y = 0, ~130 units tall.
- */
-const CHROME = "#d6d3d1", CHROME_DARK = "#78716c", TYRE = "#161413", PAINT = "#7f1d1d", PAINT_LIGHT = "#b91c1c";
-const JACKET = "#f26b1d", JACKET_DARK = "#c2410c", REFLECT = "#fef3c7", BOX = "#1c1917", BOX_LIGHT = "#3a3330";
+/* -------------------------- FLAMIO superhero cat --------------------------- */
 
-function spokes(ctx: Ctx, cx: number, cy: number, rx: number, ry: number, angle: number) {
-  ctx.strokeStyle = CHROME_DARK; ctx.lineWidth = 0.7;
-  for (let k = 0; k < 8; k++) {
-    const a = angle + (k * Math.PI) / 4;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); ctx.stroke();
-  }
+/** Rounded limb stroke with a dark suit edge and orange highlight. */
+function limb(ctx: Ctx, points: readonly [number, number][], width: number, highlight = true) {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = SUIT_DARK;
+  ctx.lineWidth = width + 3;
+  ctx.beginPath();
+  ctx.moveTo(points[0]![0], points[0]![1]);
+  for (let i = 1; i < points.length; i++) ctx.lineTo(points[i]![0], points[i]![1]);
+  ctx.stroke();
+  ctx.strokeStyle = highlight ? SUIT_LIGHT : SUIT;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.lineCap = "butt";
 }
 
-/** Rear tyre seen from behind with scrolling tread; `roll` = wheel angle. */
-function rearTyre(ctx: Ctx, roll: number) {
-  ctx.fillStyle = TYRE; ctx.beginPath(); ctx.roundRect(-8, -36, 16, 36, 7); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.roundRect(-8, -36, 16, 36, 7); ctx.clip();
-  ctx.fillStyle = "#2b2725";
-  const off = ((roll * 6) % 6 + 6) % 6;
-  for (let y = -40 + off; y < 2; y += 6) { ctx.fillRect(-7, y, 6, 2); ctx.fillRect(1, y + 3, 6, 2); }
-  ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(-6, -34, 3, 32);
+/** Distinctive orange cat head with ears, cream muzzle and a green hero mask. */
+function catHead(ctx: Ctx, y: number, turn = 0, sad = false) {
+  ctx.save();
+  ctx.translate(turn * 3, y);
+  // ears sit behind the head
+  ctx.fillStyle = FUR_DARK;
+  ctx.beginPath();
+  ctx.moveTo(-17, -12); ctx.lineTo(-20, -36); ctx.quadraticCurveTo(-7, -31, -4, -17);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(5, -17); ctx.quadraticCurveTo(9, -32, 22, -36); ctx.lineTo(19, -10);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = PINK;
+  ctx.beginPath(); ctx.moveTo(-15, -17); ctx.lineTo(-17, -30); ctx.lineTo(-8, -19); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -19); ctx.lineTo(19, -30); ctx.lineTo(17, -15); ctx.closePath(); ctx.fill();
+
+  // head and cheek silhouette
+  ctx.fillStyle = grads(ctx).head;
+  ctx.beginPath(); ctx.ellipse(0, 0, 22, 23, 0, 0, Math.PI * 2); ctx.fill();
+  // green superhero eye mask, slightly three-quarter so one eye reads clearly
+  ctx.fillStyle = MASK;
+  ctx.beginPath();
+  ctx.moveTo(-19, -5); ctx.quadraticCurveTo(-5, -13, 3, -7);
+  ctx.quadraticCurveTo(13, -14, 20, -5); ctx.lineTo(17, 3);
+  ctx.quadraticCurveTo(7, -1, 2, 4); ctx.quadraticCurveTo(-8, -1, -17, 4);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#fff7ed";
+  ctx.beginPath(); ctx.ellipse(-8, -2, 3.3, 4.1, -0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(9, -2, 3.3, 4.1, 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#171311";
+  ctx.beginPath(); ctx.arc(-7, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(10, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+  // cream muzzle and nose
+  ctx.fillStyle = CREAM;
+  ctx.beginPath(); ctx.ellipse(1, 11, 12, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#7f1d1d";
+  ctx.beginPath(); ctx.moveTo(-2, 8); ctx.lineTo(3, 8); ctx.lineTo(0.5, 11); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = sad ? "#7f1d1d" : "#5b321f";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  if (sad) ctx.arc(0.5, 17, 4, Math.PI * 1.1, Math.PI * 1.9);
+  else { ctx.moveTo(0.5, 11); ctx.lineTo(0.5, 15); ctx.quadraticCurveTo(-3, 18, -5, 15); ctx.moveTo(0.5, 15); ctx.quadraticCurveTo(4, 18, 6, 15); }
+  ctx.stroke();
+  // whisker dots
+  ctx.fillStyle = FUR_DARK;
+  for (const sx of [-1, 1]) for (const sy of [0, 4]) { ctx.beginPath(); ctx.arc(sx * 10, 10 + sy, 0.9, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 
-type RiderGrads = { ex: CanvasGradient; tank: CanvasGradient; jacket: CanvasGradient; box: CanvasGradient; vJacket: CanvasGradient };
-const riderCache = new WeakMap<Ctx, RiderGrads>();
-function riderGrads(ctx: Ctx): RiderGrads {
-  let g = riderCache.get(ctx);
-  if (g) return g;
-  g = {
-    ex: lin(ctx, 14, -30, 34, -14, [[0, "#a8a29e"], [0.4, "#fafaf9"], [0.75, "#c4a484"], [1, "#78716c"]]),
-    tank: lin(ctx, -26, 0, 26, 0, [[0, "#450a0a"], [0.3, PAINT_LIGHT], [0.5, "#fca5a5"], [0.7, PAINT_LIGHT], [1, "#450a0a"]]),
-    jacket: lin(ctx, -16, 0, 16, 0, [[0, JACKET_DARK], [0.45, JACKET], [0.7, "#fb923c"], [1, JACKET_DARK]]),
-    box: lin(ctx, -22, 0, 22, 0, [[0, "#0c0a09"], [0.4, BOX_LIGHT], [0.6, BOX], [1, "#0c0a09"]]),
-    vJacket: lin(ctx, -26, 0, 26, 0, [[0, JACKET_DARK], [0.45, JACKET], [0.7, "#fb923c"], [1, JACKET_DARK]]),
-  };
-  riderCache.set(ctx, g);
-  return g;
+/** Cape flows behind the running cat; FLAMIO stays readable on the back. */
+function drawCape(ctx: Ctx, flutter: number, victory = false) {
+  ctx.save();
+  const wave = Math.sin(flutter) * (victory ? 2 : 5);
+  ctx.fillStyle = grads(ctx).cape;
+  ctx.beginPath();
+  ctx.moveTo(-12, -91);
+  ctx.quadraticCurveTo(-29, -83, -31 - wave, -60);
+  ctx.quadraticCurveTo(-36 - wave, -39, -22, -24);
+  ctx.quadraticCurveTo(-9, -35, 0, -27);
+  ctx.quadraticCurveTo(12, -44, 22, -26);
+  ctx.quadraticCurveTo(17, -61, 13, -89);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = CAPE_DARK; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
 }
 
+/** Visible cape-edge lettering, drawn after the torso so it cannot be hidden. */
+function drawCapeBrand(ctx: Ctx) {
+  ctx.save();
+  ctx.translate(-26, -45);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = "#fff6c2";
+  ctx.font = "900 5px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FLAMIO", 0, 0);
+  ctx.restore();
+}
+
+/**
+ * Superhero cat sprinting forward. Rear three-quarter view keeps the branded
+ * cape visible; both paws reach around a burger held in front of the chest.
+ * No motorcycle, delivery box, or back-mounted food.
+ */
 export function drawMascot(ctx: Ctx, a: MascotAnim, x: number, footY: number, size: number, layers: readonly Ingredient[], now: number, travel = now / 300) {
-  const RG = riderGrads(ctx);
+  const G = grads(ctx);
   ctx.save();
   try {
     const u = size / 100;
     const sw = (now - a.switchAt) / SWITCH_MS;
     const dir = Math.sign(a.toX - a.fromX);
-    // bank into the lane change, then settle (smooth sine envelope)
-    const bank = sw >= 0 && sw < 1.6 ? dir * Math.sin(Math.min(1, sw / 1.6) * Math.PI) * MAX_BANK * 1.6 : 0;
-    const roll = travel * Math.PI * 2 * 1.5;
-    const thump = Math.sin(now / 38) * 0.35 + Math.sin(now / 211) * 0.5; // single-cylinder vibration + suspension
-    const ct = (now - a.collectAt) / COLLECT_MS, ft = (now - a.flinchAt) / FLINCH_MS;
-    const collecting = ct >= 0 && ct < 1.5, flinching = ft >= 0 && ft < 1;
-    const wob = flinching ? Math.sin(ft * Math.PI * 6) * 0.06 * (1 - ft) : 0;
+    const bank = sw >= 0 && sw < 1.6 ? dir * Math.sin(Math.min(1, sw / 1.6) * Math.PI) * MAX_BANK * 1.2 : 0;
+    const phase = (now / RUN_CYCLE_MS) * Math.PI * 2 + (travel % 1) * 0.12;
+    const stride = Math.sin(phase);
+    const bob = Math.abs(Math.cos(phase)) * 2.2;
+    const ct = (now - a.collectAt) / COLLECT_MS;
+    const ft = (now - a.flinchAt) / FLINCH_MS;
+    const collecting = ct >= 0 && ct < 1.5;
+    const flinching = ft >= 0 && ft < 1;
+    const wob = flinching ? Math.sin(ft * Math.PI * 6) * 0.05 * (1 - ft) : 0;
 
-    // ground shadow (daylight, cast slightly right/forward)
-    ctx.fillStyle = "rgba(0,0,0,0.32)";
-    ctx.beginPath(); ctx.ellipse(x + 6 * u, footY - 2 * u, 34 * u, 9 * u, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath(); ctx.ellipse(x + 4 * u, footY - 1 * u, 29 * u, 7 * u, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(x, footY - bob * u);
+    ctx.rotate(bank + wob);
+    ctx.scale(u, u);
 
-    ctx.translate(x, footY); ctx.rotate(bank + wob); ctx.scale(u, u);
-    const by = thump; // sprung mass offset
+    // orange tail swishes behind the cape
+    ctx.strokeStyle = FUR_DARK; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-10, -39); ctx.bezierCurveTo(-34, -36 + stride * 3, -38, -13, -25, -9 - stride * 4); ctx.stroke();
+    ctx.strokeStyle = FUR; ctx.lineWidth = 6; ctx.stroke(); ctx.lineCap = "butt";
 
-    // front wheel + forks (far, narrower, peeking past the tank)
-    ctx.fillStyle = TYRE; ctx.beginPath(); ctx.roundRect(-4, -78, 8, 22, 4); ctx.fill();
-    ctx.fillStyle = PAINT; ctx.beginPath(); ctx.roundRect(-6, -82, 12, 7, 3); ctx.fill();
-    // engine block + cylinder fins (lower, visible both sides)
-    ctx.save(); ctx.translate(0, by * 0.5);
-    ctx.fillStyle = "#57534e"; ctx.beginPath(); ctx.roundRect(-20, -46, 40, 18, 6); ctx.fill();
-    ctx.fillStyle = CHROME_DARK; for (let k = 0; k < 4; k++) ctx.fillRect(-18, -45 + k * 4, 36, 1.4);
-    ctx.fillStyle = CHROME; ctx.beginPath(); ctx.ellipse(-17, -34, 5, 6, 0, 0, Math.PI * 2); ctx.fill(); // crankcase cover
-    // upswept chrome exhaust, right side, with heat tint
-    ctx.fillStyle = RG.ex; ctx.beginPath(); ctx.moveTo(14, -34); ctx.quadraticCurveTo(30, -30, 32, -14); ctx.lineTo(26, -10); ctx.quadraticCurveTo(24, -24, 12, -27); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#292524"; ctx.beginPath(); ctx.ellipse(29, -11, 3.4, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    // rear tyre + mudguard + tail lamp + plate
-    rearTyre(ctx, roll);
-    // 3/4 visible wheel side with rotating spokes
-    ctx.strokeStyle = CHROME; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(-7, -18, 4, 16, 0, 0, Math.PI * 2); ctx.stroke();
-    spokes(ctx, -7, -18, 4, 15, roll);
-    ctx.save(); ctx.translate(0, by);
-    ctx.fillStyle = PAINT; ctx.beginPath(); ctx.moveTo(-11, -30); ctx.quadraticCurveTo(-11, -46, 0, -47); ctx.quadraticCurveTo(11, -46, 11, -30); ctx.lineTo(8, -30); ctx.quadraticCurveTo(8, -42, 0, -43); ctx.quadraticCurveTo(-8, -42, -8, -30); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#fafaf9"; ctx.fillRect(-9, -44, 18, 7); ctx.fillStyle = "#1c1917"; ctx.font = "800 4px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("ঢাকা মেট্রো", 0, -40.5);
-    ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.ellipse(0, -50, 5, 3, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(255,80,80,0.25)"; ctx.beginPath(); ctx.ellipse(0, -50, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
-    // indicators
-    ctx.fillStyle = "#f59e0b"; ctx.fillRect(-15, -52, 5, 3); ctx.fillRect(10, -52, 5, 3);
-
-    // fuel tank sides (teardrop, peeking out ahead of the rider)
-    ctx.fillStyle = RG.tank; ctx.beginPath(); ctx.ellipse(0, -76, 18, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(0, -76, 14, 6, 0, 0, Math.PI * 2); ctx.stroke();
-
-    // rider: legs gripping the tank, boots on pegs
-    ctx.fillStyle = "#1e293b";
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 10, -70); ctx.quadraticCurveTo(s * 24, -64, s * 22, -50); ctx.lineTo(s * 16, -50); ctx.quadraticCurveTo(s * 16, -60, s * 6, -64); ctx.closePath(); ctx.fill(); }
-    ctx.fillStyle = "#0c0a09"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s * 19 - 4, -52, 8, 6, 2); ctx.fill(); }
-
-    // handlebars + mirrors + hands (both hands on grips)
-    const sway = Math.sin(now / 420) * 0.8;
-    ctx.strokeStyle = CHROME; ctx.lineWidth = 2.2; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-28, -90); ctx.quadraticCurveTo(0, -84, 28, -90); ctx.stroke();
-    ctx.lineWidth = 1; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 22, -89); ctx.lineTo(s * 26, -101); ctx.stroke(); ctx.fillStyle = CHROME_DARK; ctx.beginPath(); ctx.ellipse(s * 27, -103, 4, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "rgba(186,230,253,0.7)"; ctx.beginPath(); ctx.ellipse(s * 27, -103, 2.8, 2, 0, 0, Math.PI * 2); ctx.fill(); }
-    // arms from shoulders to grips
-    for (const s of [-1, 1] as const) {
-      ctx.strokeStyle = JACKET_DARK; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(s * 13, -98 + sway * s * 0.3); ctx.quadraticCurveTo(s * 24, -96, s * 26, -90); ctx.stroke();
-      ctx.strokeStyle = JACKET; ctx.lineWidth = 6; ctx.stroke();
-      ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(s * 26.5, -89.5, 3.4, 0, Math.PI * 2); ctx.fill(); // gloves on grips
+    // running legs and boots
+    for (const side of [-1, 1] as const) {
+      const swing = stride * side;
+      limb(ctx, [[side * 9, -35], [side * (13 + swing * 5), -20], [side * (12 - swing * 10), -4]], 9);
+      ctx.fillStyle = SUIT_DARK;
+      ctx.beginPath(); ctx.roundRect(side * (12 - swing * 10) - 7, -7, 15, 7, 3); ctx.fill();
+      ctx.fillStyle = "#f97316";
+      ctx.fillRect(side * (12 - swing * 10) - 5, -6, 8, 1.4);
     }
-    ctx.lineCap = "butt";
 
-    // torso (FLAMIO jacket, back view) with reflective stripe
-    ctx.fillStyle = RG.jacket; ctx.beginPath(); ctx.moveTo(-14, -70); ctx.quadraticCurveTo(-17, -96, -11, -102); ctx.lineTo(11, -102); ctx.quadraticCurveTo(17, -96, 14, -70); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = REFLECT; ctx.fillRect(-14.5, -80, 29, 2.4);
-    ctx.fillStyle = "#fff7ed"; ctx.font = "900 6px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, -91);
+    // flowing cape behind the torso, with the brand visible from the rear
+    drawCape(ctx, now / 145, false);
 
-    // helmet with visor glint (rear view)
-    const hy = -110 + sway * 0.3;
-    ctx.fillStyle = "#1c1917"; ctx.beginPath(); ctx.ellipse(0, hy, 9.5, 10.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = JACKET; ctx.fillRect(-1.6, hy - 10, 3.2, 20); // racing stripe
-    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.ellipse(-4, hy - 5, 3, 1.6, -0.5, 0, Math.PI * 2); ctx.fill();
+    // compact charcoal superhero suit
+    ctx.fillStyle = G.suit;
+    ctx.beginPath(); ctx.roundRect(-20, -91, 40, 58, 12); ctx.fill();
+    ctx.fillStyle = G.suitRim;
+    ctx.beginPath(); ctx.roundRect(-18, -88, 36, 51, 10); ctx.fill();
+    ctx.strokeStyle = "#0c0a09"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, -86); ctx.lineTo(0, -38); ctx.stroke();
+    ctx.fillStyle = ACCENT; ctx.fillRect(-19, -48, 38, 3);
+    ctx.fillStyle = "#fff6c2"; ctx.font = "900 7px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, -78);
+    drawCapeBrand(ctx);
 
-    // large insulated FLAMIO delivery box on the rear rack (in front of rider's lower back)
-    const lid = collecting ? -Math.sin(Math.min(1, ct) * Math.PI) * 3 : 0;
-    ctx.fillStyle = "#44403c"; ctx.beginPath(); ctx.moveTo(-22, -84 + lid); ctx.lineTo(22, -84 + lid); ctx.lineTo(18, -90 + lid); ctx.lineTo(-18, -90 + lid); ctx.closePath(); ctx.fill(); // top face
-    ctx.fillStyle = RG.box; ctx.beginPath(); ctx.roundRect(-22, -84, 44, 32, 3); ctx.fill();
-    ctx.fillStyle = JACKET; ctx.fillRect(-22, -59, 44, 3);
-    ctx.fillStyle = JACKET; ctx.font = "900 10px system-ui, sans-serif"; ctx.fillText("FLAMIO", 0, -72);
-    ctx.fillStyle = "#fde68a"; ctx.font = "700 4px system-ui, sans-serif"; ctx.fillText("FOOD DELIVERY", 0, -64);
-    if (collecting) { ctx.fillStyle = `rgba(255,190,90,${0.45 * (1 - Math.min(1, ct / 1.5))})`; ctx.beginPath(); ctx.ellipse(0, -88, 26, 8, 0, 0, Math.PI * 2); ctx.fill(); }
-    // burger being built, riding on top of the box
+    // shoulders and arms reach forward around the burger
+    limb(ctx, [[-14, -82], [-25, -74], [-18, -61]], 8);
+    limb(ctx, [[14, -82], [28, -75], [20, -61]], 8);
+    // forearms angle inward so both paws visibly hold the burger in front
+    limb(ctx, [[-18, -61], [-8, -57], [-1, -62]], 7, false);
+    limb(ctx, [[20, -61], [10, -57], [3, -62]], 7, false);
+
+    // cat head with pointed ears and hero mask
+    catHead(ctx, -111 + Math.sin(now / 120) * 1.2, Math.sin(now / 420), false);
+
+    // burger in front of the chest, never on the back
     const stack = layers.length > 8 ? layers.slice(-8) : layers;
-    burger(ctx, 0, -88 + lid - (collecting ? Math.sin(Math.min(1, ct) * Math.PI) * 4 : 0), 26, stack, false);
-    ctx.restore();
-
-    if (flinching) { ctx.fillStyle = `rgba(120,140,90,${0.4 * (1 - ft)})`; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(-14 + k * 14, -60 - ft * 30 - k * 6, 8 + ft * 10, 0, Math.PI * 2); ctx.fill(); } }
-  } catch { /* procedural fallback */ }
+    const lift = collecting ? Math.sin(Math.min(1, ct) * Math.PI) * 3 : 0;
+    burger(ctx, 1, -55 - lift, 38, stack, false);
+    for (const side of [-1, 1] as const) {
+      ctx.fillStyle = FUR_LIGHT;
+      ctx.beginPath(); ctx.arc(side * 17, -62 - lift, 4.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = FUR_DARK; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(side * 17, -62 - lift, 4.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff1d8";
+      ctx.beginPath(); ctx.arc(side * 17 + 0.8, -63.2 - lift, 1.1, 0, Math.PI * 2); ctx.fill();
+    }
+    if (collecting) {
+      ctx.fillStyle = `rgba(255,190,90,${0.45 * (1 - Math.min(1, ct / 1.5))})`;
+      ctx.beginPath(); ctx.ellipse(0, -70, 31, 18, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (flinching) {
+      ctx.strokeStyle = `rgba(255,220,120,${0.75 * (1 - ft)})`;
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-26 + k * 24, -105); ctx.lineTo(-31 + k * 24, -115); ctx.stroke(); }
+    }
+  } catch { /* keep the gameplay loop alive if a cosmetic draw fails */ }
   ctx.restore();
 }
 
@@ -441,12 +488,9 @@ export function drawMascot(ctx: Ctx, a: MascotAnim, x: number, footY: number, si
 
 export { VICTORY_MS } from "@/lib/burger-boost-victory";
 
-/**
- * Front-facing result scene: the FLAMIO rider stands by the motorcycle,
- * raises the burger, bites, chews and celebrates (or looks disappointed on a
- * loss). Pose is a pure function of `t`, so it is frame-rate safe.
- */
+/** Animated superhero-cat celebration; the pose is a pure function of elapsed time. */
 export function drawVictory(ctx: Ctx, W: number, H: number, t: number, layers: readonly Ingredient[], loss = false) {
+  const G = grads(ctx);
   const p = victoryPose(t, loss);
   ctx.save();
   try {
@@ -454,75 +498,66 @@ export function drawVictory(ctx: Ctx, W: number, H: number, t: number, layers: r
     const u = Math.min(W, H) / 170;
     ctx.globalAlpha = 0.25 + 0.75 * p.appear;
     ctx.translate(W / 2, H * 0.95);
-    const sc = 0.9 + 0.1 * p.appear;
-    ctx.scale(u * sc, u * sc);
-    const drop = p.headDrop * 7;
-    const bob = p.chew * 1.6 - p.cheer * 4;
+    ctx.scale(u * (0.9 + 0.1 * p.appear), u * (0.9 + 0.1 * p.appear));
+    const bob = p.chew * 1.5 - p.cheer * 4;
+    const headY = -111 + p.headDrop * 5 + bob * 0.3;
 
-    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.ellipse(0, 0, 70, 8, 0, 0, Math.PI * 2); ctx.fill();
-    // motorcycle front, behind the rider on the right
-    ctx.save(); ctx.translate(40, 0);
-    ctx.fillStyle = TYRE; ctx.beginPath(); ctx.roundRect(-7, -38, 14, 38, 7); ctx.fill();
-    ctx.fillStyle = PAINT; ctx.beginPath(); ctx.roundRect(-10, -44, 20, 9, 4); ctx.fill();
-    ctx.strokeStyle = CHROME; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -40); ctx.lineTo(-6, -62); ctx.moveTo(6, -40); ctx.lineTo(6, -62); ctx.stroke();
-    ctx.fillStyle = CHROME; ctx.beginPath(); ctx.arc(0, -66, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fef9c3"; ctx.beginPath(); ctx.arc(0, -66, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = CHROME; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-26, -80); ctx.quadraticCurveTo(0, -74, 26, -80); ctx.stroke();
-    ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.beginPath(); ctx.ellipse(0, 0, 54, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // tail and cape behind the cat
+    ctx.strokeStyle = FUR_DARK; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(-12, -36); ctx.quadraticCurveTo(-48, -18, -31, -5); ctx.stroke();
+    ctx.strokeStyle = FUR; ctx.lineWidth = 6; ctx.stroke(); ctx.lineCap = "butt";
+    drawCape(ctx, t / 180, true);
 
-    // legs + boots
-    ctx.fillStyle = "#1e293b"; for (const s of [-1, 1]) ctx.fillRect(s * 11 - 6, -40, 12, 36);
-    ctx.fillStyle = "#0c0a09"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.roundRect(s * 11 - 8, -7, 16, 7, 3); ctx.fill(); }
-    // jacket torso
-    const ty = -40 + drop * 0.4 + bob * 0.4;
-    ctx.fillStyle = riderGrads(ctx).vJacket; ctx.beginPath(); ctx.moveTo(-24, ty); ctx.quadraticCurveTo(-28, ty - 36, -18, ty - 44); ctx.lineTo(18, ty - 44); ctx.quadraticCurveTo(28, ty - 36, 24, ty); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = REFLECT; ctx.fillRect(-25, ty - 14, 50, 3);
-    ctx.fillStyle = "#fff7ed"; ctx.font = "900 8px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, ty - 6);
+    // boots and suit
+    ctx.fillStyle = SUIT_DARK;
+    ctx.beginPath(); ctx.roundRect(-17, -38, 13, 34, 5); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(4, -38, 13, 34, 5); ctx.fill();
+    ctx.fillStyle = "#0c0a09";
+    ctx.beginPath(); ctx.roundRect(-20, -7, 17, 7, 3); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(3, -7, 17, 7, 3); ctx.fill();
+    ctx.fillStyle = G.suit;
+    ctx.beginPath(); ctx.roundRect(-23, -88, 46, 54, 12); ctx.fill();
+    ctx.fillStyle = ACCENT; ctx.fillRect(-22, -49, 44, 3);
+    ctx.fillStyle = "#fff6c2"; ctx.font = "900 8px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, -75);
+    drawCapeBrand(ctx);
 
-    // head: open-face helmet, face visible
-    const hy = ty - 58 + drop;
-    ctx.fillStyle = "#1c1917"; ctx.beginPath(); ctx.arc(0, hy, 19, Math.PI, 0); ctx.lineTo(19, hy + 8); ctx.lineTo(-19, hy + 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = JACKET; ctx.fillRect(-2, hy - 19, 4, 14);
-    ctx.fillStyle = "#c68a5e"; ctx.beginPath(); ctx.ellipse(0, hy + 6, 14, 15, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#1c1917"; ctx.beginPath(); ctx.arc(0, hy - 2, 16, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(14, hy - 6); ctx.lineTo(-14, hy - 6); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#1c1917"; ctx.lineWidth = 2; ctx.lineCap = "round";
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      if (p.sad) ctx.arc(s * 6, hy + 2, 3, Math.PI * 0.15, Math.PI * 0.85);
-      else if (p.mouthOpen > 0.5 || p.chew !== 0) { ctx.moveTo(s * 6 - 3, hy + 3); ctx.lineTo(s * 6, hy + 1); ctx.lineTo(s * 6 + 3, hy + 3); }
-      else ctx.arc(s * 6, hy + 4, 3, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.stroke();
-    }
-    if (p.sad) { ctx.lineWidth = 1.4; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 3, hy - 2); ctx.lineTo(s * 10, hy); ctx.stroke(); } }
-    ctx.lineWidth = 1.4;
-    if (p.sad) { ctx.beginPath(); ctx.arc(0, hy + 16, 4, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
-    else if (p.mouthOpen > 0.05) { ctx.fillStyle = "#5a1f1a"; ctx.beginPath(); ctx.ellipse(0, hy + 12, 4.5, 1 + p.mouthOpen * 4.5, 0, 0, Math.PI * 2); ctx.fill(); }
-    else { ctx.beginPath(); ctx.arc(0, hy + 10 + p.chew * 0.8, 4 + p.cheer * 1.5, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke(); }
-    if (p.chew !== 0) { ctx.fillStyle = "rgba(255,140,140,0.45)"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 9, hy + 9 + Math.abs(p.chew), 3, 2, 0, 0, Math.PI * 2); ctx.fill(); } }
-
-    // burger: both hands hold it; rises to mouth for the bite, held high on celebrate
-    const restY = p.sad ? -14 : -34;
-    const byy = restY - p.lift * 40 - p.cheer * 34 + bob * 0.6;
-    const stack = layers.length > 10 ? layers.slice(-10) : layers;
-    ctx.lineCap = "round";
-    for (const s of [-1, 1]) {
-      ctx.strokeStyle = JACKET_DARK; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(s * 21, ty - 38); ctx.quadraticCurveTo(s * 34, byy - 4, s * 25, byy - 10); ctx.stroke();
-      ctx.strokeStyle = JACKET; ctx.lineWidth = 7; ctx.stroke();
+    // arms reach around the burger and lift it during the victory bite
+    const burgerY = -43 - p.lift * 36 - p.cheer * 22 + bob;
+    ctx.lineCap = "round"; ctx.strokeStyle = SUIT_DARK; ctx.lineWidth = 10;
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(side * 18, -80); ctx.quadraticCurveTo(side * 34, burgerY - 5, side * 22, burgerY - 8); ctx.stroke();
+      ctx.strokeStyle = ACCENT; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = SUIT_DARK; ctx.lineWidth = 10;
     }
     ctx.lineCap = "butt";
+
+    catHead(ctx, headY, 0, p.sad);
+    if (p.chew !== 0) {
+      ctx.fillStyle = "rgba(255,140,140,0.45)";
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * 14, headY + 10 + Math.abs(p.chew), 3, 2, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const stack = layers.length > 10 ? layers.slice(-10) : layers;
     ctx.save();
-    if (p.bites) { // bite cut-out clipped from the burger only (never erases the rider)
+    if (p.bites) {
       ctx.beginPath(); ctx.rect(-120, -260, 240, 280);
-      ctx.moveTo(2, byy - 40); ctx.arc(-6, byy - 40, 8, 0, Math.PI * 2);
-      ctx.moveTo(11, byy - 42); ctx.arc(4, byy - 42, 7, 0, Math.PI * 2);
+      ctx.moveTo(2, burgerY - 40); ctx.arc(-6, burgerY - 40, 8, 0, Math.PI * 2);
+      ctx.moveTo(11, burgerY - 42); ctx.arc(4, burgerY - 42, 7, 0, Math.PI * 2);
       ctx.clip("evenodd");
     }
-    burger(ctx, 0, byy, 46, stack, false);
+    burger(ctx, 0, burgerY, 46, stack, false);
     ctx.restore();
-    for (const s of [-1, 1]) { ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(s * 24, byy - 10, 4.5, 0, Math.PI * 2); ctx.fill(); }
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = FUR_LIGHT;
+      ctx.beginPath(); ctx.arc(side * 24, burgerY - 9, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
     if (p.cheer > 0) {
       ctx.fillStyle = `rgba(251,191,36,${p.cheer})`;
-      for (const [x, y] of [[-56, -120], [58, -116], [-64, -76], [66, -70], [0, -150]] as const) { ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 2.4, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 2.4, y); ctx.closePath(); ctx.fill(); }
+      for (const [x, y] of [[-56, -120], [58, -116], [-64, -76], [66, -70], [0, -150]] as const) {
+        ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 2.4, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 2.4, y); ctx.closePath(); ctx.fill();
+      }
     }
   } catch { /* procedural fallback */ }
   ctx.restore();

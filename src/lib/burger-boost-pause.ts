@@ -1,3 +1,5 @@
+import { publicRewardSettings } from "./burger-boost-settings";
+
 /**
  * Client-only arcade pause clock. Elapsed gameplay time excludes every paused
  * interval, so gates, timer and meter freeze while paused and resume exactly
@@ -30,4 +32,14 @@ export function storeDiscountPreview(ownerMax: number, meter: number): number {
 /** Floating gate feedback in BOOST units, e.g. "+12 BOOST" / "−15 BOOST". */
 export function boostDelta(d: number): string {
   return `${d >= 0 ? "+" : "−"}${Math.abs(d)} BOOST`;
+}
+
+/** In-game STORE DISCOUNT display: the cumulative gameplay meter, never below 0. Visual only — not the awarded discount. */
+export function gameplayDiscountDisplay(meter: number): number {
+  return Number.isFinite(meter) ? Math.max(0, Math.trunc(meter)) : 0;
+}
+
+/** HUD-only cap; absent/invalid public settings fail closed. Never changes the meter. */
+export function cappedGameplayDiscountDisplay(meter: number, ownerMax?: number): number {
+  return Math.min(gameplayDiscountDisplay(meter), publicRewardSettings(ownerMax).ownerMax);
 }
