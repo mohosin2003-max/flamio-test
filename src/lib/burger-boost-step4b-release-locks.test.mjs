@@ -165,7 +165,7 @@ describe("Step 4B checkout cannot apply a reward", () => {
 describe("Step 4B TEST database release-lock migration", () => {
   const path = "supabase/migrations/20261128160410_burger_boost_step4b_release_lock_repair.sql";
   const sql = readFileSync(path, "utf8");
-  const code = sql.split("\\n").filter((l) => !l.trim().startsWith("--")).join("\\n");
+  const code = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
 
   test("the final lock migration is tracked and applied as a TEST migration", () => {
     expect(existsSync(path)).toBe(true);
@@ -194,7 +194,7 @@ describe("Step 4B TEST database release-lock migration", () => {
       const body = code.slice(i, end);
       expect(body).toContain("SECURITY DEFINER");
       expect(body).toContain("RETURN pg_catalog.jsonb_build_object('result','release_locked');");
-      expect(body).not.toMatch(/\\b(INSERT|UPDATE|DELETE)\\b/i);
+      expect(body).not.toMatch(/\b(INSERT|UPDATE|DELETE)\b/i);
     }
   });
 
