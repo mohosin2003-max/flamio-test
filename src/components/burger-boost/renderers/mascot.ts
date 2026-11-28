@@ -375,10 +375,19 @@ function drawCape(ctx: Ctx, flutter: number, victory = false) {
   ctx.quadraticCurveTo(17, -61, 13, -89);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = CAPE_DARK; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.restore();
+}
+
+/** Visible cape-edge lettering, drawn after the torso so it cannot be hidden. */
+function drawCapeBrand(ctx: Ctx) {
+  ctx.save();
+  ctx.translate(-26, -45);
+  ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = "#fff6c2";
-  ctx.font = "900 9px system-ui, sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText("FLAMIO", -8, -55 + wave * 0.15);
+  ctx.font = "900 5px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("FLAMIO", 0, 0);
   ctx.restore();
 }
 
