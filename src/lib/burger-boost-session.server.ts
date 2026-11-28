@@ -142,10 +142,8 @@ const bad = () => new BurgerBoostPersistenceError("invalid_row");
 /** Strict parser for every valid row shape. Throws invalid_row on anything else. */
 export function parseSessionRow(row: RpcSessionRow): ParsedSessionRow {
   if (!row || !ROW_STATUSES.has(row.status)) throw bad();
-  const awardedDiscount = Number(row.awarded_discount_percent);
+  if (Number(row.awarded_discount_percent) !== 0) throw bad();
   const mode = row.mode ?? "legacy";
-  if (!Number.isInteger(awardedDiscount) || awardedDiscount < 0 || awardedDiscount > 30) throw bad();
-  if (mode !== "reward" && awardedDiscount !== 0) throw bad();
   if (!MODES.has(mode)) throw bad();
   // Step 64K: legacy <=> v1 only; practice/reward rows carry v2 or v3.
   if (mode === "legacy" ? row.rules_version !== 1 : row.rules_version !== 2 && row.rules_version !== 3) throw bad();
@@ -198,7 +196,7 @@ export function parseSessionRow(row: RpcSessionRow): ParsedSessionRow {
     completedAt,
     verifiedScore,
     telemetryHash,
-    awardedDiscountPercent: awardedDiscount,
+    awardedDiscountPercent: 0,
     ...(mode === "practice" || mode === "reward" ? { mode } : {}),
   };
   return { kind: "started", record: rec };
@@ -343,12 +341,8 @@ export function createSupabaseRewardTransport(supabase: SupabaseSchemaClient) {
     acknowledge_reward_start: (p: { p_id: string; p_user_id: string }) => obj("acknowledge_reward_start", p),
     complete_reward_session: (p: { p_id: string; p_user_id: string; p_final_meter: number; p_telemetry_hash: string }) =>
       obj("complete_reward_session", p),
-    claim_reward_reservation: (p: { p_session_id: string; p_user_id: string }) =>
-      obj("claim_reward_reservation", p),
-    place_order_with_reward: (p: { p_user_id: string; p_reservation_id: string; p_idempotency_key: string; p_order: unknown; p_items: unknown }) =>
-      obj("place_order_with_reward", p),
-    get_active_reward: (p: { p_user_id: string }) =>
-      obj("get_active_reward", p),
     transition_session: base.transition_session,
+    /** Server RPC decides tier, discount and reservation id; caller identity is the verified user. */
+    claim_reward_reservation: (p: { p_session_id: string; p_user_id: string }) => obj("claim_reward_reservation", p),
   };
 }
