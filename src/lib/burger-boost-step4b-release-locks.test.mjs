@@ -175,7 +175,7 @@ describe("Step 4B TEST database release-lock migration", () => {
 
   test("adds both DB lock constraints and the session zero-award trigger", () => {
     expect(code).toContain("ADD CONSTRAINT bb_sessions_discount_locked CHECK (awarded_discount_percent = 0) NOT VALID;");
-    expect(code).toContain("ADD CONSTRAINT bb_coupons_phase1_locked CHECK (false) NOT VALID;")
+    expect(code).toContain("ADD CONSTRAINT bb_coupons_phase1_locked CHECK (false) NOT VALID;");
     expect(code).toContain("VALIDATE CONSTRAINT bb_coupons_phase1_locked");
     expect(code).toContain("NEW.awarded_discount_percent := 0;");
     expect(code).toContain("NEW.allocated_tier := NULL;");
