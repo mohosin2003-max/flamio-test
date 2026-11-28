@@ -480,6 +480,7 @@ export { VICTORY_MS } from "@/lib/burger-boost-victory";
 
 /** Animated superhero-cat celebration; the pose is a pure function of elapsed time. */
 export function drawVictory(ctx: Ctx, W: number, H: number, t: number, layers: readonly Ingredient[], loss = false) {
+  const G = grads(ctx);
   const p = victoryPose(t, loss);
   ctx.save();
   try {
