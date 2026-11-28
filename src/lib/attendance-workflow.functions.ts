@@ -70,7 +70,7 @@ export const staffGetAttendanceWorkspace = createServerFn({ method: "GET" })
         .select("id, title, description, due_date, due_at, priority, status, requires_verification, requires_photo, photo_path, started_at, completed_at, completion_note, review_note")
         .eq("assigned_to", context.userId).order("due_date", { ascending: false }).limit(100),
       db.from("attendance_requests")
-        .select("id, request_type, leave_type, leave_start_date, leave_end_date, target_date, reason, status, review_note, created_at")
+        .select("id, request_type, leave_type, leave_start_date, leave_end_date, target_date, requested_overtime_minutes, reason, status, review_note, created_at")
         .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(50),
       // Read-only: latest ended break of this staff member, used only to reconcile a lost break-end reply.
       db.from("attendance_breaks")
