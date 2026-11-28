@@ -100,6 +100,7 @@ jobs:
           src/lib/burger-boost-victory.test.mjs
           src/lib/burger-boost.functions.test.mjs
           src/lib/order-pricing.test.mjs
+          src/lib/burger-boost-mascot.test.mjs
       - name: Setup Deno for Edge Function validation
         uses: denoland/setup-deno@v2
         with:
