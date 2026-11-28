@@ -169,7 +169,7 @@ describe("Step 4B TEST database release-lock migration", () => {
 
   test("the final lock migration is tracked and applied as a TEST migration", () => {
     expect(existsSync(path)).toBe(true);
-    expect(code).toContain("SET ROLE burger_boost_owner");
+    expect(code).toMatch(/SET (LOCAL )?ROLE burger_boost_owner/i);
     expect(code).toContain("RESET ROLE");
   });
 
