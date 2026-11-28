@@ -6,7 +6,7 @@
  * While RELEASE_LOCKS are off, issuance and redemption always refuse, matching
  * the database lock bb_coupons_phase1_locked CHECK(false).
  */
-import { RELEASE_LOCKS } from "./burger-boost-reward-flow";
+import { RELEASE_LOCKS, isReleaseOpen } from "./burger-boost-reward-flow";
 import { COUPON_VALIDITY_MS } from "./burger-boost-reward";
 
 export type StoredCoupon = {
@@ -21,7 +21,7 @@ export function checkIssue(input: {
   locks?: { couponIssuance: boolean };
 }): IssueCheck {
   const locks = input.locks ?? RELEASE_LOCKS;
-  if (!locks.couponIssuance) return { ok: false, reason: "release_locked" };
+  if (!isReleaseOpen(locks, "couponIssuance")) return { ok: false, reason: "release_locked" };
   if (input.existingForSession) return { ok: false, reason: "duplicate" };
   const d = input.verifiedDiscount;
   if (!Number.isInteger(d) || d <= 0 || !Number.isInteger(input.ownerMax) || !Number.isFinite(input.issuedAt)) return { ok: false, reason: "invalid" };
@@ -37,7 +37,7 @@ export type RedeemCheck =
 export function checkRedeem(coupon: StoredCoupon | null, request: { userId: string; otherCouponApplied: boolean; [k: string]: unknown }, now: number,
   opts?: { locks?: { checkout: boolean }; ownerMax?: number }): RedeemCheck {
   const locks = opts?.locks ?? RELEASE_LOCKS;
-  if (!locks.checkout) return { ok: false, reason: "release_locked" };
+  if (!isReleaseOpen(locks, "checkout")) return { ok: false, reason: "release_locked" };
   const keys = Object.keys(request);
   if (keys.some((k) => k !== "userId" && k !== "otherCouponApplied")) return { ok: false, reason: "invalid" };
   if (!coupon) return { ok: false, reason: "not_found" };
