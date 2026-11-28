@@ -24,8 +24,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Setup Bun for dependency install and pure rule tests
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: bun install --frozen-lockfile
       # TanStack Router generates the file-route type map during the Vite build.
       # Build first so TypeScript checks against the current route tree.
       - name: Build and generate route types
@@ -61,10 +65,6 @@ jobs:
           src/lib/attendance-clockout.test.mjs
           src/routeTree.gen.ts
           --rule 'prettier/prettier: off'
-      - name: Setup Bun for pure rule tests
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: TypeScript check with native preview compiler
         run: bunx --package @typescript/native-preview tsgo --noEmit
       - name: Test attendance photo and task-photo validation
