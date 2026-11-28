@@ -830,8 +830,8 @@ function VictoryCat({ layers, loss }: { layers: Ingredient[]; loss: boolean }) {
       role="img"
       aria-label={
         loss
-          ? "FLAMIO rider looks disappointed holding the burger"
-          : "FLAMIO rider bites the burger and celebrates"
+          ? "FLAMIO superhero cat looks disappointed holding the burger"
+          : "FLAMIO superhero cat bites the burger and celebrates"
       }
     />
   );
