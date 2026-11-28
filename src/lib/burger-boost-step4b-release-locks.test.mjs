@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { createBurgerBoostSessionService, GATE_COUNT } from "./burger-boost-session-core.ts";
 import { createBurgerBoostSessionRepository } from "./burger-boost-session.server.ts";
 import { createBurgerBoostApi, createPublicGateLoader, MSG } from "./burger-boost.functions.ts";
@@ -177,20 +178,57 @@ describe("Step 4B inactive database draft", () => {
     expect(code).toContain("NEW.awarded_discount_percent := 0;");
     expect(code).toContain("BEFORE INSERT OR UPDATE ON burger_boost.sessions");
   });
+  // Function bodies are dollar-quoted `$function$ ... $function$`; prosrc is the text between them.
+  const bodyOf = (sig, src = code) => {
+    const i = src.indexOf(`CREATE OR REPLACE FUNCTION burger_boost.${sig}`);
+    if (i < 0) return null;
+    const open = src.indexOf("AS $function$", i) + "AS $function$".length;
+    return src.slice(open, src.indexOf("$function$", open));
+  };
+  const md5 = (t) => createHash("md5").update(t.replace(/\r/g, "")).digest("hex");
   test("claim and reward checkout are fail-closed SECURITY DEFINER stubs with exact signatures", () => {
     for (const sig of [
-      "burger_boost.claim_reward_reservation(p_session_id uuid, p_user_id uuid)",
-      "burger_boost.place_order_with_reward(\n  p_user_id uuid, p_reservation_id uuid, p_idempotency_key text, p_order jsonb, p_items jsonb)",
+      "claim_reward_reservation(p_session_id uuid, p_user_id uuid)",
+      "place_order_with_reward(p_user_id uuid, p_reservation_id uuid, p_idempotency_key text, p_order jsonb, p_items jsonb)",
     ]) {
-      const i = code.indexOf(sig); expect(i).toBeGreaterThan(-1);
-      const body = code.slice(i, code.indexOf("END $fn$", i));
-      expect(body).toContain("SECURITY DEFINER");
+      const i = code.indexOf(`CREATE OR REPLACE FUNCTION burger_boost.${sig}\n`); expect(i).toBeGreaterThan(-1);
+      const header = code.slice(i, code.indexOf("AS $function$", i));
+      expect(header).toContain("SECURITY DEFINER");
+      expect(header).toContain("SET search_path TO ''");
+      const body = bodyOf(sig);
       expect(body).toContain("RETURN pg_catalog.jsonb_build_object('result','release_locked');");
-      expect(body).not.toMatch(/INSERT|UPDATE|DELETE/);
+      expect(body).not.toMatch(/INSERT|UPDATE|DELETE|PERFORM|EXECUTE|SELECT/i);
     }
   });
   test("no writes to coupons, reservations, orders, settings or inventory", () => {
-    expect(code).not.toMatch(/INSERT INTO|DELETE FROM|UPDATE burger_boost\.|UPDATE public\./);
+    // The embedded live complete_reward_session body (it updates only its own
+    // session row) and the read-only $post$ catalog postcheck are checked
+    // separately; everything else in the draft must contain no data writes.
+    const crs = bodyOf("complete_reward_session(");
+    expect(crs).not.toBeNull();
+    const post = code.slice(code.indexOf("DO $post$"), code.indexOf("END $post$;"));
+    expect(post.length).toBeGreaterThan(0);
+    const rest = code.replace(crs, "").replace(post, "");
+    expect(rest).not.toMatch(/INSERT INTO|DELETE FROM|UPDATE burger_boost\.|UPDATE public\./);
+    // Postcheck mentions UPDATE only inside quoted strpos() search strings.
+    expect(post.replace(/'(?:[^']|'')*'/g, "''")).not.toMatch(/INSERT|UPDATE|DELETE|TRUNCATE/i);
+    expect(crs).not.toMatch(/INSERT INTO|DELETE FROM|UPDATE public\.|coupons|reward_reservations|consume_inventory/);
+    expect(crs.match(/UPDATE burger_boost\.(\w+)/g)).toEqual(["UPDATE burger_boost.sessions", "UPDATE burger_boost.sessions"]);
+  });
+  test("complete_reward_session forces a zero award before its UPDATE", () => {
+    const crs = bodyOf("complete_reward_session(");
+    expect(crs.split("v_pct := 0;").length - 1).toBe(1);
+    expect(crs).toContain(" v_pct:=least(v_pct,cfg.reward_max_discount_percent);\n v_pct := 0;\n UPDATE burger_boost.sessions SET status='completed'");
+  });
+  test("postcheck fingerprints match the draft's own bodies, not the original live bodies", () => {
+    const backup = readFileSync("docs/burger-boost/backups/20261128_step4e_live_reward_rpc_backup.sql", "utf8");
+    for (const sig of ["complete_reward_session(", "claim_reward_reservation(", "place_order_with_reward("]) {
+      const h = md5(bodyOf(sig, sql)); // prosrc keeps comment lines inside bodies
+      expect(code).toContain(`'${h}'`);
+      const j = backup.indexOf(`FUNCTION burger_boost.${sig}`); expect(j).toBeGreaterThan(-1);
+      const open = backup.indexOf("AS $function$", j) + "AS $function$".length;
+      expect(md5(backup.slice(open, backup.indexOf("$function$", open)))).not.toBe(h);
+    }
   });
   test("service_role-only EXECUTE and burger_boost_owner ownership for the three RPCs", () => {
     for (const f of ["complete_reward_session(uuid,uuid,integer,text)", "claim_reward_reservation(uuid,uuid)", "place_order_with_reward(uuid,uuid,text,jsonb,jsonb)"])
