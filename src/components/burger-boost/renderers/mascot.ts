@@ -404,7 +404,7 @@ export function drawMascot(ctx: Ctx, a: MascotAnim, x: number, footY: number, si
     const sw = (now - a.switchAt) / SWITCH_MS;
     const dir = Math.sign(a.toX - a.fromX);
     const bank = sw >= 0 && sw < 1.6 ? dir * Math.sin(Math.min(1, sw / 1.6) * Math.PI) * MAX_BANK * 1.2 : 0;
-    const phase = (travel * Math.PI * 2 * RUN_CYCLE_MS) / RUN_CYCLE_MS;
+    const phase = (now / RUN_CYCLE_MS) * Math.PI * 2 + (travel % 1) * 0.12;
     const stride = Math.sin(phase);
     const bob = Math.abs(Math.cos(phase)) * 2.2;
     const ct = (now - a.collectAt) / COLLECT_MS;
