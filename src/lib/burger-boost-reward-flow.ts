@@ -3,8 +3,10 @@
  *
  * Decides what a verified completion WOULD earn, but while the release locks
  * are active it never reserves a slot, never issues a coupon and always
- * reports 0% awarded. The TEST database additionally enforces this with
- * reward_system_enabled=false and BEFORE triggers on session awards/coupons.
+ * reports 0% awarded. TEST DB additionally enforces this with
+ * reward_system_enabled=false, a NOT VALID session-award CHECK plus a
+ * zero-award BEFORE trigger, and a validated CHECK(false) on reward coupons.
+ * Claim and reward-checkout RPCs are server-side release_locked stubs.
  * Real slot reservation must be the atomic database transaction in
  * docs/burger-boost/drafts — this module is not proof of atomicity.
  */
