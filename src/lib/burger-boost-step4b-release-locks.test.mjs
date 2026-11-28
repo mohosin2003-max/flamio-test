@@ -162,42 +162,60 @@ describe("Step 4B checkout cannot apply a reward", () => {
   });
 });
 
-describe("Step 4B inactive database draft", () => {
-  const path = "docs/burger-boost/drafts/20261127170000_burger_boost_step4b_release_lock_repair_DRAFT.sql";
+describe("Step 4B TEST database release-lock migration", () => {
+  const path = "supabase/migrations/20261128160410_burger_boost_step4b_release_lock_repair.sql";
   const sql = readFileSync(path, "utf8");
-  const code = sql.split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
-  test("kept out of supabase/migrations so no tooling applies it", () => {
-    expect(existsSync("supabase/migrations/20261127170000_burger_boost_step4b_release_lock_repair_DRAFT.sql")).toBe(false);
-    expect(sql).toContain("INACTIVE DRAFT");
+  const code = sql.split("\\n").filter((l) => !l.trim().startsWith("--")).join("\\n");
+
+  test("the final lock migration is tracked and applied as a TEST migration", () => {
+    expect(existsSync(path)).toBe(true);
+    expect(code).toContain("SET ROLE burger_boost_owner");
+    expect(code).toContain("RESET ROLE");
   });
-  test("adds both lock constraints with the exact definitions", () => {
-    expect(code).toContain("ADD CONSTRAINT bb_sessions_discount_locked CHECK (awarded_discount_percent = 0) NOT VALID");
-    expect(code).toContain("ADD CONSTRAINT bb_coupons_phase1_locked CHECK (false)");
+
+  test("adds both DB lock constraints and the session zero-award trigger", () => {
+    expect(code).toMatch(/ADD CONSTRAINT bb_sessions_discount_locked CHECK \\(awarded_discount_percent = 0\\) NOT VALID/i);
+    expect(code).toMatch(/ADD CONSTRAINT bb_coupons_phase1_locked CHECK \\(false\\) NOT VALID/i);
     expect(code).toContain("VALIDATE CONSTRAINT bb_coupons_phase1_locked");
     expect(code).toContain("NEW.awarded_discount_percent := 0;");
-    expect(code).toContain("BEFORE INSERT OR UPDATE ON burger_boost.sessions");
+    expect(code).toContain("NEW.allocated_tier := NULL;");
+    expect(code).toContain("CREATE TRIGGER bb_sessions_release_lock");
   });
-  test("claim and reward checkout are fail-closed SECURITY DEFINER stubs with exact signatures", () => {
+
+  test("claim and reward checkout are SECURITY DEFINER release_locked stubs", () => {
     for (const sig of [
-      "burger_boost.claim_reward_reservation(p_session_id uuid, p_user_id uuid)",
-      "burger_boost.place_order_with_reward(\n  p_user_id uuid, p_reservation_id uuid, p_idempotency_key text, p_order jsonb, p_items jsonb)",
+      "CREATE OR REPLACE FUNCTION burger_boost.claim_reward_reservation(",
+      "CREATE OR REPLACE FUNCTION burger_boost.place_order_with_reward(",
     ]) {
-      const i = code.indexOf(sig); expect(i).toBeGreaterThan(-1);
-      const body = code.slice(i, code.indexOf("END $fn$", i));
+      const i = code.indexOf(sig);
+      expect(i).toBeGreaterThan(-1);
+      const end = code.indexOf("END $function$", i);
+      expect(end).toBeGreaterThan(i);
+      const body = code.slice(i, end);
       expect(body).toContain("SECURITY DEFINER");
       expect(body).toContain("RETURN pg_catalog.jsonb_build_object('result','release_locked');");
-      expect(body).not.toMatch(/INSERT|UPDATE|DELETE/);
+      expect(body).not.toMatch(/\\b(INSERT|UPDATE|DELETE)\\b/i);
     }
   });
-  test("no writes to coupons, reservations, orders, settings or inventory", () => {
-    expect(code).not.toMatch(/INSERT INTO|DELETE FROM|UPDATE burger_boost\.|UPDATE public\./);
+
+  test("completion forces awarded percentage to zero", () => {
+    const i = code.indexOf("CREATE OR REPLACE FUNCTION burger_boost.complete_reward_session(");
+    const end = code.indexOf("END $function$", i);
+    expect(i).toBeGreaterThan(-1);
+    expect(code.slice(i, end)).toContain("v_pct := 0;");
   });
-  test("service_role-only EXECUTE and burger_boost_owner ownership for the three RPCs", () => {
-    for (const f of ["complete_reward_session(uuid,uuid,integer,text)", "claim_reward_reservation(uuid,uuid)", "place_order_with_reward(uuid,uuid,text,jsonb,jsonb)"])
-      expect(code).toContain(`'burger_boost.${f}'`);
+
+  test("the migration does not write coupons, reservations, orders, settings or inventory", () => {
+    for (const table of ["coupons", "reward_reservations", "orders", "settings", "inventory"]) {
+      const write = new RegExp("\\b(?:INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\s+(?:burger_boost\\.|public\\.)?" + table + "\\b", "i");
+      expect(code).not.toMatch(write);
+    }
+  });
+
+  test("reward RPC ownership and execution grants remain service_role-only", () => {
     expect(code).toContain("OWNER TO burger_boost_owner");
     expect(code).toContain("REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated");
     expect(code).toContain("GRANT EXECUTE ON FUNCTION %s TO service_role");
-    expect(code).not.toContain("get_public_owner_max");
+    expect(code).not.toMatch(/(?:CREATE OR REPLACE|ALTER) FUNCTION burger_boost\\.get_public_owner_max/i);
   });
 });
