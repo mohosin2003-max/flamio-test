@@ -174,8 +174,8 @@ describe("Step 4B TEST database release-lock migration", () => {
   });
 
   test("adds both DB lock constraints and the session zero-award trigger", () => {
-    expect(code).toMatch(/ADD CONSTRAINT bb_sessions_discount_locked CHECK \\(awarded_discount_percent = 0\\) NOT VALID/i);
-    expect(code).toMatch(/ADD CONSTRAINT bb_coupons_phase1_locked CHECK \\(false\\) NOT VALID/i);
+    expect(code).toContain("ADD CONSTRAINT bb_sessions_discount_locked CHECK (awarded_discount_percent = 0) NOT VALID;");
+    expect(code).toContain("ADD CONSTRAINT bb_coupons_phase1_locked CHECK (false) NOT VALID;")
     expect(code).toContain("VALIDATE CONSTRAINT bb_coupons_phase1_locked");
     expect(code).toContain("NEW.awarded_discount_percent := 0;");
     expect(code).toContain("NEW.allocated_tier := NULL;");
@@ -216,6 +216,7 @@ describe("Step 4B TEST database release-lock migration", () => {
     expect(code).toContain("OWNER TO burger_boost_owner");
     expect(code).toContain("REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated");
     expect(code).toContain("GRANT EXECUTE ON FUNCTION %s TO service_role");
-    expect(code).not.toMatch(/(?:CREATE OR REPLACE|ALTER) FUNCTION burger_boost\\.get_public_owner_max/i);
+    expect(code).not.toContain("CREATE OR REPLACE FUNCTION burger_boost.get_public_owner_max");
+    expect(code).not.toContain("ALTER FUNCTION burger_boost.get_public_owner_max");
   });
 });
