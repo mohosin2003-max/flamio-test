@@ -905,7 +905,7 @@ function draw(
     if (gate) drawGate(ctx, gate, proj(d), C, now, i, s.gateCount);
   }
 
-  // FLAMIO delivery rider (presentation only; reads already-resolved state)
+  // FLAMIO superhero cat (presentation only; reads already-resolved state)
   const p = proj(1);
   const targetX = s.lane === 0 ? (p.left + W / 2) / 2 : (p.right + W / 2) / 2;
   const laneX = updateMascot(mascot, s.lane, targetX, s.layers.length, s.spoiledHits, now);
