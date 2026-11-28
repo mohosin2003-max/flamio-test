@@ -69,6 +69,37 @@ jobs:
         run: bunx --package @typescript/native-preview tsgo --noEmit
       - name: Test attendance photo and task-photo validation
         run: bun test src/lib/attendance-selfie.test.mjs src/lib/attendance-selfie-scan.test.mjs src/lib/attendance-task-photo.test.mjs src/lib/attendance-clockout.test.mjs src/lib/attendance-photo-sweep.test.mjs src/lib/attendance-photo-sweep-handler.test.mjs
+      - name: Test Burger Boost and order-pricing regression suite
+        run: >-
+          bun test
+          src/lib/burger-boost-atomic-order.test.mjs
+          src/lib/burger-boost-audio.test.mjs
+          src/lib/burger-boost-claim.test.mjs
+          src/lib/burger-boost-eligibility.test.mjs
+          src/lib/burger-boost-game-enabled.test.mjs
+          src/lib/burger-boost-game.test.mjs
+          src/lib/burger-boost-hud-cap.test.mjs
+          src/lib/burger-boost-live.test.mjs
+          src/lib/burger-boost-mov.test.mjs
+          src/lib/burger-boost-neutral-gates.test.mjs
+          src/lib/burger-boost-owner.test.mjs
+          src/lib/burger-boost-pause.test.mjs
+          src/lib/burger-boost-phase2a.test.mjs
+          src/lib/burger-boost-replay-v2.test.mjs
+          src/lib/burger-boost-reward.test.mjs
+          src/lib/burger-boost-rules.test.mjs
+          src/lib/burger-boost-session-core.test.mjs
+          src/lib/burger-boost-session.server.test.mjs
+          src/lib/burger-boost-settings.test.mjs
+          src/lib/burger-boost-step4b-release-locks.test.mjs
+          src/lib/burger-boost-step53.test.mjs
+          src/lib/burger-boost-step60.test.mjs
+          src/lib/burger-boost-step63.test.mjs
+          src/lib/burger-boost-step64k.test.mjs
+          src/lib/burger-boost-step66.test.mjs
+          src/lib/burger-boost-victory.test.mjs
+          src/lib/burger-boost.functions.test.mjs
+          src/lib/order-pricing.test.mjs
       - name: Setup Deno for Edge Function validation
         uses: denoland/setup-deno@v2
         with:
