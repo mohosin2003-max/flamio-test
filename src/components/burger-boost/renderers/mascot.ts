@@ -447,6 +447,7 @@ export function drawMascot(ctx: Ctx, a: MascotAnim, x: number, footY: number, si
     ctx.fillStyle = ACCENT; ctx.fillRect(-19, -48, 38, 3);
     ctx.fillStyle = "#fff6c2"; ctx.font = "900 7px system-ui, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, -78);
+    drawCapeBrand(ctx);
 
     // shoulders and arms reach forward around the burger
     limb(ctx, [[-14, -82], [-25, -74], [-18, -61]], 8);
@@ -521,6 +522,7 @@ export function drawVictory(ctx: Ctx, W: number, H: number, t: number, layers: r
     ctx.fillStyle = ACCENT; ctx.fillRect(-22, -49, 44, 3);
     ctx.fillStyle = "#fff6c2"; ctx.font = "900 8px system-ui, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FLAMIO", 0, -75);
+    drawCapeBrand(ctx);
 
     // arms reach around the burger and lift it during the victory bite
     const burgerY = -43 - p.lift * 36 - p.cheer * 22 + bob;
