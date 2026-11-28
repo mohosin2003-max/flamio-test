@@ -35,4 +35,8 @@ CREATE TRIGGER bb_lock_coupon_issuance
 BEFORE INSERT ON burger_boost.coupons
 FOR EACH ROW EXECUTE FUNCTION burger_boost.enforce_reward_lock();
 
+-- Cover the reward-reservation date FK; no existing data is rewritten.
+CREATE INDEX IF NOT EXISTS bb_res_dhaka_date_idx
+ON burger_boost.reward_reservations (dhaka_date);
+
 RESET ROLE;
