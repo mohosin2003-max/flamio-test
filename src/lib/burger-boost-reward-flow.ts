@@ -2,9 +2,9 @@
  * FLAMIO Burger Boost — Step 53 server completion decision (PURE, inactive).
  *
  * Decides what a verified completion WOULD earn, but while the release locks
- * are active (bb_coupons_phase1_locked CHECK(false),
- * bb_sessions_discount_locked CHECK(awarded_discount_percent = 0)) it never
- * reserves a slot, never issues a coupon and always reports 0% awarded.
+ * are active it never reserves a slot, never issues a coupon and always
+ * reports 0% awarded. The TEST database additionally enforces this with
+ * reward_system_enabled=false and BEFORE triggers on session awards/coupons.
  * Real slot reservation must be the atomic database transaction in
  * docs/burger-boost/drafts — this module is not proof of atomicity.
  */
